@@ -9,11 +9,6 @@ type TxResult = {
 
 export type Broadcasted = { hash: string; feeYocto: bigint; reconciled: boolean };
 
-/**
- * Error from a send. `broadcast` says whether the signed transaction may have reached the network:
- * false means it certainly did not (nothing moved); true with `outcome: "unknown"` means it may
- * still execute, so a retry could pay twice and callers must not release limits or retry blindly.
- */
 export class SendError extends Error {
   constructor(
     message: string,
@@ -37,17 +32,11 @@ function failure(result: TxResult): string | null {
   return null;
 }
 
-/** Hash of a transaction as NEAR reports it: base58(sha256(borsh(transaction))). */
 export async function transactionHash(encoded: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", encoded as BufferSource);
   return baseEncode(new Uint8Array(digest));
 }
 
-/**
- * Signs, computes the hash before broadcasting, sends, and waits for execution. If the send call
- * itself fails, the hash is looked up so a transaction that landed is reported as landed instead
- * of as an error the user might retry.
- */
 export async function signAndBroadcast(account: Account, receiverId: string, actions: Action[]): Promise<Broadcasted> {
   // A nonce clash means another transaction from this key took the nonce first, so ours was not
   // included and re-signing with a fresh nonce cannot pay twice.

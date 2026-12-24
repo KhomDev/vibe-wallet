@@ -25,11 +25,6 @@ type Body = {
   deleteId?: unknown;
 };
 
-/**
- * Agent rules belong to the demo visitor who created them (signed cookie). A visitor can list,
- * add and delete only their own rules, a scheduled payment can only go to a recipient on that
- * visitor's allowlist, and every payment the rule makes counts against that visitor's limits.
- */
 export async function POST(request: Request): Promise<Response> {
   const body = await readJsonBody<Body>(request);
   if (!body) return json({ error: "Send a JSON body." }, { status: 400 });

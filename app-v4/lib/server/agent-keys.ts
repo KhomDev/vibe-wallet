@@ -1,4 +1,3 @@
-/** Spend key for a rule with no owner (only possible for operator-seeded rules). */
 export const AGENT_LEGACY_KEY = "agent";
 
 export const AGENT_RULES_PER_VISITOR = 3;

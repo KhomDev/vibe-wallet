@@ -1,22 +1,3 @@
-/**
- * Executed NEAR Intents swap from the confirm card (mainnet only).
- *
- * 1. The server asks 1Click for a live quote (dry: false). It returns a one-time deposit address.
- * 2. `verifyLiveQuote` checks the quote against what the user asked for: same amount in, origin
- *    asset wNEAR, recipient and refund both the user's own account, a deadline in the future, a
- *    plausible deposit address, and an output above zero. Anything else is refused.
- * 3. `buildSwapTransactions` builds exactly these, and nothing else:
- *    - only if the user is not yet registered on the destination token: `storage_deposit` there
- *      (0.00125 NEAR), so the swapped tokens can be delivered back to the user's account;
- *    - one transaction to wrap.near: `storage_deposit` for the user (only if needed), `near_deposit`
- *      for the wNEAR shortfall (only if needed), `storage_deposit` for the deposit address, and
- *      `ft_transfer` of exactly the quoted amount to the deposit address.
- * 4. The user's signer sends them (the browser key, or their own wallet through Wallet Selector).
- * 5. The deposit is reported to 1Click and the swap status is polled until it settles.
- *
- * The policy treats a swap like a send to an unknown account: per-send and daily limits apply, the
- * kill switch stops it, and it always needs the confirm phrase plus the slide.
- */
 import { QUOTE_ASSETS, type QuoteSymbol } from "./assets";
 import { isValidAccountId } from "./account-id";
 import type { WalletAction, WalletTx } from "./near/wallet-connector";
@@ -68,15 +49,11 @@ function call(methodName: string, args: Record<string, unknown>, deposit: bigint
 }
 
 export type SwapChainState = {
-  /** wNEAR the user already holds. */
   wrappedYocto: bigint;
-  /** Whether the user is registered on the wNEAR contract. */
   userOnWrap: boolean;
-  /** Whether the user is registered on the destination token contract. */
   userOnDestination: boolean;
 };
 
-/** The exact transactions for one swap. Also returns the NEAR they attach in total. */
 export function buildSwapTransactions(
   quote: LiveQuote,
   accountId: string,

@@ -51,16 +51,6 @@ type Claim =
   | { kind: "blocked"; reason: string }
   | { kind: "claimed"; rule: AgentRule; reservation: Reservation };
 
-/**
- * Runs the due agent rules. With `owner` set, only that visitor's rules run (the "Run agent now"
- * button); the cron runs every visitor's rules.
- *
- * Each payment is claimed before it is sent: one compare-and-swap write marks the rule as run for
- * today, leases it, re-checks the kill switches and allowlist, and reserves the spend against the
- * owner's daily limit, the owner's network budget and the global cap. A concurrent tick reading the
- * same rule sees the claim and skips it, so a rule cannot pay twice. If the send certainly did not
- * happen, the reservation is given back.
- */
 export async function runAgentTick(reason: string, owner?: string): Promise<TickResult> {
   const secrets = getDemoSecrets();
   const initial = await loadState();
@@ -236,7 +226,6 @@ export function ownedRules(state: AgentState, owner?: string): AgentRule[] {
   return owner ? state.rules.filter((rule) => rule.owner === owner) : state.rules;
 }
 
-/** Logs one visitor may see: their own, plus system entries. */
 export function visibleLogs(state: AgentState, owner: string, limit = 40): AgentState["logs"] {
   return state.logs.filter((log) => log.owner === owner || log.owner === "system").slice(-limit).reverse();
 }

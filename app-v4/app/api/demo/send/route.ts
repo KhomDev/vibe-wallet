@@ -18,11 +18,6 @@ export const maxDuration = 60;
 
 type Body = { recipient?: unknown; amountNear?: unknown; phrase?: unknown; preview?: unknown; confirmToken?: unknown };
 
-/**
- * Two steps. `preview: true` checks the send and returns a confirmation token bound to this
- * visitor, recipient and amount. The send itself needs that token, and reserves the spend in the
- * same compare-and-swap write that re-checks every limit, before anything is signed.
- */
 export async function POST(request: Request): Promise<Response> {
   const body = await readJsonBody<Body>(request);
   if (!body) return json({ error: "Send a JSON body." }, { status: 400 });

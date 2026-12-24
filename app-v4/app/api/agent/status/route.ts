@@ -10,7 +10,6 @@ import { resolveVisitor, visitorSecret } from "@/lib/server/visitor";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** The caller's own agent rules and log. Other visitors' rules and recipients are not shown. */
 export async function GET(request: Request): Promise<Response> {
   try {
     const secrets = getDemoSecrets();

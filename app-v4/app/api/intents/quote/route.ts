@@ -9,12 +9,6 @@ import { hit, ROUTE_LIMITS, tooMany } from "@/lib/server/rate-limit";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/**
- * Executable NEAR Intents quote (dry: false) for the swap confirm card. Mainnet builds only: on
- * testnet, Intents has no execution and the app shows dry quotes. The quote delivers to, and
- * refunds, the requesting account; the browser verifies that before anything is signed. This route
- * signs nothing and holds no key.
- */
 export async function POST(request: Request): Promise<Response> {
   if (!IS_MAINNET) {
     return json({ error: "Executed swaps run on mainnet only. This deployment is testnet, so swaps are quotes." }, { status: 400 });

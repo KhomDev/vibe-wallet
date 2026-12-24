@@ -1,9 +1,3 @@
-/**
- * Sends from a connected wallet (Wallet Selector). Same contract as executeTransfer in signer.ts:
- * the policy runs again on live data right before the wallet is asked, so the app never requests a
- * transaction outside the user's limits. The wallet then shows its own confirmation, and the key
- * never leaves it.
- */
 import { assessSend, phraseMatches, type Policy } from "../policy";
 import { NETWORK_ID } from "../config";
 import { SendError } from "./broadcast";

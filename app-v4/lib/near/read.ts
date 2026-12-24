@@ -30,7 +30,6 @@ export function getProvider(): JsonRpcProvider {
 
 let fallbackProvider: JsonRpcProvider | null = null;
 
-/** A view call that falls back to a second RPC when the primary fails (read-only; never used to send). */
 export async function viewWithFallback(contractId: string, method: string, args: Record<string, unknown>): Promise<unknown> {
   try {
     return await getProvider().callFunction({ contractId, method, args });

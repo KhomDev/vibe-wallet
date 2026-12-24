@@ -78,7 +78,6 @@ export function loadSpend(accountId: string): bigint {
   return BigInt(entry.yocto);
 }
 
-/** Adds (or, with a negative amount, gives back) today's spend. Never goes below zero. */
 export function addSpend(accountId: string, amountYocto: bigint): bigint {
   const all = readJson<Record<string, SpendEntry>>(SPEND_KEY) ?? {};
   const current = loadSpend(accountId);
@@ -94,14 +93,11 @@ export function addSpend(accountId: string, amountYocto: bigint): bigint {
 const PENDING_KEY = "vibe.pending.v1";
 
 export type PendingSend = {
-  /** Empty while a browser wallet (redirect) has not reported a hash yet. */
   hash: string;
   recipient: string;
   amountYocto: string;
   at: number;
-  /** Set when the page left for a browser wallet to sign. */
   viaRedirect?: boolean;
-  /** Set for a swap: the 1Click deposit address to poll after the wallet returns. */
   depositAddress?: string;
   toSymbol?: string;
 };
@@ -112,7 +108,6 @@ export function loadPendingSend(accountId: string): PendingSend | null {
   return entry && typeof entry.hash === "string" ? entry : null;
 }
 
-/** Any account's pending redirect, used right after a browser wallet sends the user back. */
 export function loadRedirectPending(): { accountId: string; entry: PendingSend } | null {
   const all = readJson<Record<string, PendingSend>>(PENDING_KEY) ?? {};
   for (const [accountId, entry] of Object.entries(all)) if (entry?.viaRedirect) return { accountId, entry };

@@ -2,9 +2,7 @@ import type { StoredPolicy } from "./policy";
 
 export type AllowlistEntry = {
   accountId: string;
-  /** Short label for long implicit ids. */
   display: string;
-  /** Per-recipient cap. There are no per-recipient overrides yet, so this is the per-send cap. */
   perSendNear: string;
   sendText: string;
 };

@@ -1,12 +1,3 @@
-/**
- * Real NEAR Intents execution through the 1Click API (mainnet only).
- *
- * The in-app swap flow stays quote-only (dry: true) because the app and the
- * shared demo run on testnet, where Intents has no execution. This module is
- * the executed path: it requests a live quote with a deposit address, wraps
- * NEAR into wNEAR, deposits it with ft_transfer, tells 1Click about the
- * deposit, and polls until the swap settles. It refuses to run off mainnet.
- */
 import { Account, actions, type KeyPairString } from "near-api-js";
 import { QUOTE_ASSETS, type QuoteSymbol } from "../assets";
 import { INTENTS_API_URL, IS_MAINNET } from "../config";

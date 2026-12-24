@@ -7,7 +7,6 @@ import { formatNear, parseNear } from "@/lib/units";
 import { normalizePhrase, phraseMatches, toPolicy, validPhrase, type StoredPolicy } from "@/lib/policy";
 import { isScopedKey, type KeySummary } from "@/lib/near/read";
 
-/** True when `next` allows anything `current` did not: higher limits, a new phrase, allowlist-only off. */
 export function loosens(current: StoredPolicy, next: StoredPolicy): boolean {
   const bigger = (a: string, b: string) => {
     try {

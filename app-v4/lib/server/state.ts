@@ -6,18 +6,6 @@ import { isValidAccountId } from "../account-id";
 export type { AgentLog, AgentRule } from "../agent-types";
 import type { AgentLog, AgentRule } from "../agent-types";
 
-/**
- * Durable state for the shared demo account: counters, per-visitor settings, agent rules and logs.
- *
- * Authority: one JSON document in private Vercel Blob, updated only by compare-and-swap on its ETag
- * (`transact`). Every request reads its own snapshot and writes back against that snapshot's ETag,
- * so two requests can never both commit a decision made from the same state. Without a Blob token
- * (local development) a JSON file guarded by an in-process lock plays the same role.
- *
- * NEAR Social is a public, best-effort mirror written only by the authenticated cron route. It is
- * never read back as state, so a failed mirror write cannot roll anything back.
- */
-
 export type RateBucket = {
   hourKey: string;
   hourCount: number;
@@ -25,38 +13,26 @@ export type RateBucket = {
   dayCount: number;
 };
 
-/** What a demo visitor changed for themselves. Nothing here affects any other visitor. */
 export type VisitorRecord = {
-  /** Extra recipients this visitor allowlisted (the demo recipient is always allowed). */
   allowlist: string[];
-  /** This visitor's own stop switch: blocks their sends and their agent rules. */
   stopped: boolean;
-  /** UTC day of the last change, used to prune old records. */
   seen: string;
 };
 
 export type AgentState = {
   version: number;
-  /** Operator-only global kill switch. Visitors cannot change it. */
   killed: boolean;
-  /** Global demo spend for `spentDay`: transfer amounts plus estimated network fees. */
   spentDay: string;
   spentYocto: string;
-  /** Operator allowlist shared by every visitor. Visitors add to their own list instead. */
   allowlist: string[];
   rules: AgentRule[];
   logs: AgentLog[];
   rates: Record<string, RateBucket>;
-  /** Per-visitor and per-network demo spend for today. */
   visitorSpend: Record<string, { day: string; yocto: string }>;
   visitors: Record<string, VisitorRecord>;
-  /** Visitor ids minted per network per day; see `mintsPerNetworkPerDay`. */
   mints: Record<string, { day: string; count: number }>;
-  /** Single-use confirmation-token nonces, mapped to their expiry (ms). */
   usedTokens: Record<string, number>;
-  /** Last public projection written to NEAR Social by the cron route. */
   mirror?: { hash: string; at: string; tx?: string };
-  /** Marker for one-time counter resets; see COUNTER_RESET. */
   counterReset?: string;
   updatedAt: string;
 };
@@ -247,10 +223,6 @@ export function normalize(raw: unknown): AgentState {
   return applyCounterReset(state);
 }
 
-/**
- * v1 -> v2: rules and allowlist entries in v1 were written by unauthenticated requests and carry
- * no owner, so they cannot be attributed to anyone. They are dropped; visitors re-create their own.
- */
 function migrate(state: AgentState): AgentState {
   const dropped = state.rules.filter((rule) => !rule.owner).length;
   const next: AgentState = {
@@ -274,7 +246,6 @@ export function applyCounterReset(state: AgentState): AgentState {
   return { ...state, spentYocto: "0", rates: {}, visitorSpend: {}, counterReset: COUNTER_RESET };
 }
 
-/** Drops expired counters, tokens and stale visitor records so the document stays small. */
 export function prune(state: AgentState, now = new Date()): AgentState {
   const day = utcDay(now);
   const rates: AgentState["rates"] = {};
@@ -310,17 +281,11 @@ export type WriteResult = { ok: true; etag?: string } | { ok: false; conflict: b
 export interface StateStore {
   readonly kind: "blob" | "file" | "memory";
   read(): Promise<Snapshot>;
-  /** Writes `next` only if the stored document is still the one `prev` was read from. */
   write(next: AgentState, prev: Snapshot): Promise<WriteResult>;
 }
 
 const BLOB_PATH = "vibe-wallet/agent-state.json";
 
-/**
- * The Blob `get()` response can carry a weak validator (`W/"<hash>"`, e.g. after transfer compression), but
- * `put({ ifMatch })` compares against the strong ETag (`"<hash>"`), so a weak value never matches and every
- * write fails as a conflict. Same hash, so dropping the weak prefix keeps the compare-and-swap exact.
- */
 export function strongEtag(etag: string | undefined): string | undefined {
   return etag ? etag.replace(/^W\//i, "") : etag;
 }
@@ -364,7 +329,6 @@ class BlobStore implements StateStore {
   }
 }
 
-/** Local development store. The etag is a revision number checked against the file on disk. */
 class FileStore implements StateStore {
   readonly kind = "file" as const;
   constructor(private readonly path: string) {}
@@ -404,11 +368,9 @@ class FileStore implements StateStore {
   }
 }
 
-/** In-memory store with real CAS semantics, used by tests. */
 export class MemoryStore implements StateStore {
   readonly kind = "memory" as const;
   private doc: { state: AgentState; rev: number } | null;
-  /** Optional hook to inject latency or failures. */
   beforeWrite?: () => Promise<void> | void;
   writes = 0;
   conflicts = 0;
@@ -442,7 +404,6 @@ export class MemoryStore implements StateStore {
 let override: StateStore | null = null;
 let fileStore: FileStore | null = null;
 
-/** Tests swap in a MemoryStore. Passing null restores the environment-selected store. */
 export function setStateStore(store: StateStore | null): void {
   override = store;
 }
@@ -455,10 +416,6 @@ export function getStateStore(): StateStore {
   return fileStore;
 }
 
-/**
- * On Vercel each function instance has its own /tmp, so a file store would give every instance its
- * own counters. Money-moving routes refuse to run in that configuration.
- */
 export function assertDurableState(): void {
   if (process.env.VERCEL && !process.env.BLOB_READ_WRITE_TOKEN && !override) {
     throw new Error("The demo's durable state store is not configured on this deployment, so demo sends are off.");
@@ -468,7 +425,6 @@ export function assertDurableState(): void {
 // ---------------------------------------------------------------------------------------------
 // Transactions.
 
-/** Thrown by a mutator to abort a transaction without writing (for example, a limit was hit). */
 export class AbortTransaction extends Error {
   constructor(message: string, readonly status = 403) {
     super(message);
@@ -478,7 +434,6 @@ export class AbortTransaction extends Error {
 
 let lock: Promise<unknown> = Promise.resolve();
 
-/** Serializes transactions inside one process; CAS handles the other processes. */
 function withLock<T>(fn: () => Promise<T>): Promise<T> {
   const run = lock.then(fn, fn);
   lock = run.catch(() => undefined);
@@ -497,12 +452,6 @@ export async function loadState(): Promise<AgentState> {
   return (await loadSnapshot()).state;
 }
 
-/**
- * Reads the current state, applies `fn`, and writes the result only if nobody else wrote in
- * between. On a conflict it re-reads and re-runs `fn` against the newer state, so every decision
- * `fn` makes (a limit check, a rule claim, a token use) is made against the state it commits.
- * A result identical to the input is not written at all.
- */
 export async function transact<R>(
   fn: (state: AgentState) => { state: AgentState; result: R } | Promise<{ state: AgentState; result: R }>,
   options: { attempts?: number } = {},
@@ -568,7 +517,6 @@ export function withVisitor(state: AgentState, key: string, change: (record: Vis
 const SOCIAL_CONTRACT = "v1.social08.testnet";
 const SOCIAL_KEY = "vibewallet";
 
-/** The public part of the state: no visitor keys, counters or allowlists. */
 export function mirrorProjection(state: AgentState) {
   return {
     version: state.version,
@@ -593,10 +541,6 @@ export function mirrorProjection(state: AgentState) {
   };
 }
 
-/**
- * Writes the public projection to NEAR Social when it changed since the last mirror. Attaches no
- * deposit (the account's existing storage balance pays for storage). Never throws.
- */
 export async function mirrorToSocial(state: AgentState): Promise<{ mirrored: boolean; reason: string; tx?: string }> {
   try {
     if (process.env.AGENT_SOCIAL_MIRROR === "off") return { mirrored: false, reason: "mirror disabled" };

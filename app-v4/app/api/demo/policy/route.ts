@@ -15,12 +15,6 @@ export const dynamic = "force-dynamic";
 
 type Body = { killed?: unknown; allow?: unknown; remove?: unknown; phrase?: unknown; global?: unknown };
 
-/**
- * A visitor changes only their own settings: their stop switch and their extra allowlist entries.
- * Turning sending back on and adding a recipient need the confirm phrase; stopping and removing do
- * not. The global kill switch needs the operator secret (`Authorization: Bearer <CRON_SECRET>`).
- * A request that changes nothing writes nothing and signs nothing.
- */
 export async function POST(request: Request): Promise<Response> {
   const body = await readJsonBody<Body>(request);
   if (!body) return json({ error: "Send a JSON body." }, { status: 400 });

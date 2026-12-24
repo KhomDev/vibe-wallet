@@ -84,15 +84,10 @@ export function getDemoSecrets(): DemoSecrets {
   return { accountId, secretKey, publicKey, recipientId, cronSecret };
 }
 
-/** The network the demo signer is allowed to sign on. The shared demo is testnet, always. */
 export const DEMO_NETWORK = "testnet" as const;
 
 let verifiedChain: Promise<void> | null = null;
 
-/**
- * Refuses to let the shared demo key sign anywhere but testnet: the build must be configured for
- * testnet and the RPC node must report chain_id "testnet". The RPC answer is cached per process.
- */
 export async function assertDemoNetwork(): Promise<void> {
   if (NETWORK_ID !== DEMO_NETWORK) {
     throw new Error("The shared demo account only signs on testnet. This deployment is configured for another network, so demo sends are off.");
@@ -112,17 +107,10 @@ export async function assertDemoNetwork(): Promise<void> {
   return verifiedChain;
 }
 
-/** Test hook: forget the cached chain check. */
 export function resetDemoNetworkCheck(): void {
   verifiedChain = null;
 }
 
-/**
- * Canonical client address for rate limits. On Vercel the platform sets x-real-ip and overwrites
- * x-forwarded-for, so client-supplied values do not reach us; elsewhere only the right-most
- * x-forwarded-for entry (appended by the nearest proxy) is trusted. IPv6 addresses are reduced to
- * their /64 prefix so one host cannot rotate through its own subnet.
- */
 export function clientIp(request: Request): string {
   const headers = request.headers;
   let raw = "";
@@ -163,7 +151,6 @@ function sameSecret(given: string, secret: string): boolean {
   return timingSafeEqual(left, right) && given.length === secret.length;
 }
 
-/** Vercel Cron and the operator send `Authorization: Bearer <CRON_SECRET>`. */
 export function authorizedCron(request: Request, secret: string): boolean {
   if (!secret) return false;
   const header = request.headers.get("authorization") || "";
@@ -172,5 +159,4 @@ export function authorizedCron(request: Request, secret: string): boolean {
   return (bearer !== "" && sameSecret(bearer, secret)) || (alt !== "" && sameSecret(alt, secret));
 }
 
-/** Operator actions (the global kill switch) use the same secret as the cron. */
 export const authorizedOperator = authorizedCron;

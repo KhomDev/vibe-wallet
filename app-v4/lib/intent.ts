@@ -40,7 +40,6 @@ export function hasHiddenCharacters(input: string): boolean {
   return HIDDEN.test(input);
 }
 
-/** "don't send…", "do not pay…", "never transfer…": the user is describing what not to do. */
 const NEGATED_SEND = /\b(?:don't|dont|do not|never|not|no)\b[^.!?]{0,24}\b(?:send|transfer|pay|stop)\b/;
 
 // "Who can I send to?", "show my allowlist", "list allow list entries", "my contacts", "allowed recipients".
@@ -57,7 +56,6 @@ const ALLOWLIST_QUERY = new RegExp(
   ].join("|"),
 );
 
-/** Lowercases ASCII only: Unicode lowercasing maps look-alikes (KELVIN SIGN → "k") onto real ids. */
 export function asciiLower(input: string): string {
   return input.replace(/[A-Z]/g, (char) => char.toLowerCase());
 }
@@ -259,7 +257,6 @@ export function sanitizeIntent(value: unknown): WalletIntent | null {
   }
 }
 
-/** Account-shaped tokens in what the user said, resolved the same way as a typed recipient. */
 function accountTokens(message: string): Set<string> {
   const tokens = new Set<string>();
   for (const raw of normalizeUtterance(message).split(/[\s,;!?()[\]"']+/)) {
@@ -272,7 +269,6 @@ function accountTokens(message: string): Set<string> {
   return tokens;
 }
 
-/** True when the recipient is a whole token of the message, not a substring of a longer id. */
 export function mentionsAccount(message: string, recipient: string): boolean {
   return accountTokens(message).has(recipient);
 }
@@ -290,7 +286,6 @@ function sameDecimal(left: string, right: string): boolean {
   return norm(left) === norm(right);
 }
 
-/** True when the amount appears in the message as a number (or a simple number word). */
 export function mentionsAmount(message: string, amountNear: string): boolean {
   const text = normalizeUtterance(message);
   const numbers = text.match(/\d+(?:\.\d+)?|\.\d+/g) ?? [];
@@ -306,7 +301,6 @@ export function mentionsAmount(message: string, amountNear: string): boolean {
   return false;
 }
 
-/** Words the user must have said for the model's intent to be taken at face value. */
 const CORROBORATE: Partial<Record<WalletIntent["type"], RegExp>> = {
   stop: /\b(stop|kill|freeze|halt|pause)\b/,
   resume: /\b(resume|unfreeze|unpause|back on|start sending|turn on)\b/,
@@ -316,11 +310,6 @@ const CORROBORATE: Partial<Record<WalletIntent["type"], RegExp>> = {
   allow: /\b(allow|trust|whitelist|add)\b/,
 };
 
-/**
- * Accepts a model-produced intent only if the user's own words back it: the recipient must be a
- * whole account token they said, the amount must be a number they said, and actions such as stop
- * or a swap quote need a matching word. Otherwise the deterministic local parser decides.
- */
 export function acceptModelIntent(message: string, intent: WalletIntent): WalletIntent {
   const text = normalizeUtterance(message);
   if (hasHiddenCharacters(message) || NEGATED_SEND.test(text)) return parseIntent(message);

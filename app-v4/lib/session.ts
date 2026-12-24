@@ -9,10 +9,8 @@ export type Session = {
   agentPublicKey: string | null;
   agentSecret: string | null;
   passphrase: string;
-  /** owned: key encrypted in this browser. connected: the user's own wallet signs. demo: server key. */
   mode?: "owned" | "demo" | "connected";
   demoRecipient?: string;
-  /** Wallet Selector module id, for connected sessions. */
   walletId?: string;
 };
 
@@ -50,7 +48,6 @@ export async function sessionFromVault(vault: VaultRecord, passphrase: string): 
   return sessionFromSlot(vault.active, passphrase);
 }
 
-/** True when a slot still uses the v1 vault format and should be re-encrypted. */
 export function slotNeedsUpgrade(slot: AccountSlot | null | undefined): boolean {
   return Boolean(slot && (isLegacyBlob(slot.full) || (slot.agent && isLegacyBlob(slot.agent))));
 }

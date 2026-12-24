@@ -1,18 +1,8 @@
-/**
- * NEAR Wallet Selector: the user's own wallet (HOT, MyNearWallet, Intear) holds the key and signs.
- * Vibe Wallet never sees a private key in this mode. Before it asks the wallet to sign, the app runs
- * the same policy as for any send, so it never requests a transaction outside the user's limits;
- * the wallet then shows its own confirmation.
- *
- * Browser wallets (MyNearWallet) sign by redirecting: the page leaves, and comes back with
- * `transactionHashes` or `errorCode` in the URL. `takeWalletRedirect()` reads and clears them.
- */
 import type { NetworkId as SelectorNetworkId, Wallet, WalletSelector } from "@near-wallet-selector/core";
 import { NETWORK_ID, RPC_URL, explorerAccountUrl } from "../config";
 
 export type WalletOption = { id: string; name: string; iconUrl: string; type: string; description: string };
 
-/** JSON actions in the format every Wallet Selector wallet accepts. */
 export type WalletAction =
   | { type: "Transfer"; params: { deposit: string } }
   | { type: "FunctionCall"; params: { methodName: string; args: Record<string, unknown>; gas: string; deposit: string } };
@@ -21,14 +11,12 @@ export type WalletTx = { receiverId: string; actions: WalletAction[] };
 
 export type WalletOutcome = { hashes: string[]; redirected: false } | { hashes: []; redirected: true };
 
-/** The loosely typed surface we call; every selector wallet implements it (as methods). */
 type AnyWallet = {
   signIn(params: Record<string, unknown>): Promise<{ accountId: string }[] | void>;
   signAndSendTransaction(params: Record<string, unknown>): Promise<unknown>;
   signAndSendTransactions(params: Record<string, unknown>): Promise<unknown[] | void>;
 };
 
-/** Network config for the selector. Uses FastNEAR: the near.org RPC endpoints are deprecated. */
 export function selectorNetwork() {
   return {
     networkId: NETWORK_ID as SelectorNetworkId,
@@ -74,7 +62,6 @@ export async function listWallets(): Promise<WalletOption[]> {
   }));
 }
 
-/** The account the selector already holds (after a redirect sign-in, or from a previous visit). */
 export async function connectedAccount(): Promise<{ accountId: string; walletId: string } | null> {
   const current = await getSelector();
   const state = current.store.getState();
@@ -83,7 +70,6 @@ export async function connectedAccount(): Promise<{ accountId: string; walletId:
   return { accountId: account.accountId, walletId: state.selectedWalletId };
 }
 
-/** Starts sign-in. Resolves with the account, or null when the wallet redirected the page away. */
 export async function connectWallet(walletId: string): Promise<string | null> {
   const current = await getSelector();
   const wallet = await current.wallet(walletId);
@@ -110,7 +96,6 @@ function failureOf(outcome: unknown): string | null {
   return status && typeof status === "object" && "Failure" in status ? JSON.stringify(status).slice(0, 240) : null;
 }
 
-/** Asks the connected wallet to sign and send. The wallet shows its own confirmation screen. */
 export async function walletSend(signerId: string, transactions: WalletTx[]): Promise<WalletOutcome> {
   const current = await getSelector();
   const wallet = await current.wallet();
@@ -140,7 +125,6 @@ export async function walletSend(signerId: string, transactions: WalletTx[]): Pr
   return { hashes: outcomes.map(hashOf).filter((hash): hash is string => Boolean(hash)), redirected: false };
 }
 
-/** Reads and removes a browser wallet's redirect result from the URL. */
 export function takeWalletRedirect(): { hashes: string[]; error: string | null } | null {
   if (typeof window === "undefined") return null;
   const url = new URL(window.location.href);

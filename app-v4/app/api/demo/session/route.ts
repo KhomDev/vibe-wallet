@@ -12,12 +12,10 @@ import { identifyVisitor, resolveVisitor, visitorSecret, withVisitorCookie } fro
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Read-only: never mints an id. */
 export async function GET(request: Request): Promise<Response> {
   return session(request, false);
 }
 
-/** Opening the demo (POST) issues the visitor cookie, within the per-network mint limit. */
 export async function POST(request: Request): Promise<Response> {
   return session(request, true);
 }

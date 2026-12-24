@@ -16,7 +16,6 @@ const PREFERRED_VOICES = [
 
 let chosenVoice: SpeechSynthesisVoice | null | undefined;
 
-/** Picks the most natural English voice the device offers. */
 export function pickVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
   const english = voices.filter((voice) => /^en[-_]/i.test(voice.lang));
   for (const pattern of PREFERRED_VOICES) {
@@ -45,7 +44,6 @@ export function voiceName(): string {
   return voice()?.name ?? "default";
 }
 
-/** In the Android APK, use the phone's native neural TTS (the WebView has no reliable speechSynthesis). */
 async function nativeSpeak(text: string): Promise<boolean> {
   try {
     if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable("TextToSpeech")) return false;
@@ -62,7 +60,6 @@ export function stopNativeSpeech(): void {
   void import("@capacitor-community/text-to-speech").then(({ TextToSpeech }) => TextToSpeech.stop()).catch(() => undefined);
 }
 
-/** Speaks and resolves when done (or after a timeout, since iOS sometimes drops onend). */
 export async function speakAsync(text: string): Promise<void> {
   if (!text.trim()) return;
   if (await nativeSpeak(text)) return;
@@ -97,7 +94,6 @@ export function speak(text: string): void {
   void speakAsync(text);
 }
 
-/** iOS only lets speech start from a tap; call this inside the tap handler. */
 export function unlockSpeech(): void {
   if (!speechOutputSupported()) return;
   const utterance = new SpeechSynthesisUtterance(" ");

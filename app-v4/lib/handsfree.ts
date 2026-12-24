@@ -1,18 +1,3 @@
-/**
- * Hands-free conversation loop with a wake word.
- *
- * Wake word approach: energy-gated clips sent to NEAR AI Whisper. The mic is
- * analysed on the device; audio only leaves the phone when the voice activity
- * detector hears at least ~0.3 s of speech, and each clip is matched for
- * "hey vibe" (also "hey AI", "hey wallet", "yo vibe"). We chose this over the
- * Web Speech API because SpeechRecognition is missing in the Android WebView
- * and fails with "network" in several browsers, and over Porcupine because it
- * needs a per-developer access key and a custom-trained keyword file.
- *
- * Echo: the microphone is muted while the app is thinking or speaking, so
- * the wallet never hears itself. Screen Wake Lock keeps the screen on.
- */
-
 export type HandsFreeState = "off" | "wake" | "listening" | "thinking" | "speaking";
 
 export type HandsFreeReply = { speech: string; endSession?: boolean };
@@ -21,7 +6,6 @@ export type HandsFreeHandlers = {
   onState: (state: HandsFreeState) => void;
   onLevel: (level: number) => void;
   onHeard?: (text: string) => void;
-  /** Handle a command and return what to say. */
   onCommand: (text: string) => Promise<HandsFreeReply>;
   speak: (text: string) => Promise<void>;
   onWake?: () => void;
@@ -48,11 +32,6 @@ export function isLikelyHallucination(text: string): boolean {
   return !text.trim() || HALLUCINATION.test(text);
 }
 
-/**
- * Voice confirm answers. YES must be the whole utterance ("yes", "yes, do it", "confirm"), so
- * "ok", "go to history" or "sure, not now" never send. NO is checked first and matches a negative
- * anywhere in the answer.
- */
 export const YES = /^\s*(?:yes|yeah|yep|yup|confirm|confirmed|send it|do it)(?:[\s,]+(?:please|send it|do it|confirm|confirmed))?[\s.!]*$/i;
 export const NO = /\b(?:no|nope|nah|cancel|don't|dont|do not|never ?mind|wait|stop|not)\b/i;
 
@@ -60,12 +39,10 @@ export function isNegative(text: string): boolean {
   return NO.test(text.replace(/[‘’]/g, "'"));
 }
 
-/** Whole-utterance yes, and nothing negative in it. */
 export function isAffirmative(text: string): boolean {
   return !isNegative(text) && YES.test(text.trim());
 }
 
-/** How long a "say yes to confirm" prompt stays armed. */
 export const VOICE_CONFIRM_MS = 15_000;
 
 const FOLLOW_UP_MS = 8000;
@@ -124,7 +101,6 @@ export class HandsFree {
     return this.running;
   }
 
-  /** Call from a tap: unlocks audio on iOS and asks for the mic. */
   async start(opts: { wakeWord: boolean; greeting?: string }): Promise<void> {
     if (this.running) return;
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
@@ -195,7 +171,6 @@ export class HandsFree {
     source.connect(this.analyser);
   }
 
-  /** Mutes the mic while thinking or speaking so the wallet never hears itself. */
   private muteMic(): void {
     this.stream?.getAudioTracks().forEach((track) => { track.enabled = false; });
   }
@@ -224,10 +199,6 @@ export class HandsFree {
     return Math.min(1, Math.sqrt(sum / buf.length) * 5);
   }
 
-  /**
-   * Records one utterance. Resolves with a blob once speech is followed by
-   * ~1 s of silence, or null when nobody spoke within `waitMs`.
-   */
   private capture(waitMs: number, maxMs: number): Promise<{ blob: Blob; ext: string } | null> {
     return new Promise((resolve) => {
       if (!this.stream || !this.analyser) return resolve(null);

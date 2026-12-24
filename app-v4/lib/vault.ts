@@ -1,16 +1,7 @@
-/**
- * Browser vault: a secret key encrypted with AES-GCM-256 under a key derived from the passphrase.
- *
- * v2 (current): PBKDF2-HMAC-SHA256 with 600,000 iterations (OWASP 2023 guidance), a fresh 16-byte
- * salt and 12-byte IV per encryption, and additional authenticated data that binds the ciphertext
- * to its account id, public key and slot, so a blob copied into another slot fails to decrypt.
- * v1 blobs (120,000 iterations, no AAD) still decrypt; the app re-encrypts them as v2 on unlock.
- */
 export type CipherBlob = {
   salt: string;
   iv: string;
   ciphertext: string;
-  /** Absent on v1 blobs. */
   v?: 2;
   iter?: number;
 };
@@ -49,7 +40,6 @@ async function deriveKey(passphrase: string, salt: Uint8Array, iterations: numbe
   );
 }
 
-/** What the ciphertext is bound to. */
 export function vaultContext(accountId: string, publicKey: string, slot: "full" | "agent"): string {
   return `vibe-wallet:v2:${slot}:${accountId}:${publicKey}`;
 }
@@ -96,7 +86,6 @@ export async function decryptSecret(blob: CipherBlob, passphrase: string, contex
   }
 }
 
-/** A rough strength hint for the setup screen. Length is what matters most against offline guessing. */
 export function passphraseProblem(passphrase: string): string | null {
   if (passphrase.length < MIN_PASSPHRASE) return `Use a passphrase of at least ${MIN_PASSPHRASE} characters. Four random words work well.`;
   if (/^(.)\1+$/.test(passphrase)) return "That passphrase is one repeated character. Pick something harder to guess.";

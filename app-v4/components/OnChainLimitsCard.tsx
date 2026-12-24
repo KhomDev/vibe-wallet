@@ -5,11 +5,6 @@ import { explorerAccountUrl } from "@/lib/config";
 import { publicError } from "@/lib/errors";
 import { formatTokenAmount, readPolicyWallet, type PolicyWalletView } from "@/lib/near/policy-wallet";
 
-/**
- * Live, read-only view of the TriagePay policy wallet: limits that the NEAR chain enforces on every
- * agent payment. Vibe Wallet's own limits run in this app before it signs; these run in a contract,
- * so even a stolen agent key cannot pay outside them.
- */
 export function OnChainLimitsCard({ refreshKey = 0 }: { refreshKey?: number }) {
   const [view, setView] = useState<PolicyWalletView | null>(null);
   const [error, setError] = useState<string | null>(null);

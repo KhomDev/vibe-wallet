@@ -1,14 +1,8 @@
-/**
- * Turns an on-screen reply into something nice to hear: no hashes, no fees,
- * no 64-character ids, rounded numbers, no emoji. Screen text keeps details.
- */
-
 const IMPLICIT = /\b[0-9a-f]{64}\b/g;
 const BASE58_HASH = /\b[1-9A-HJ-NP-Za-km-z]{40,50}\b/g;
 const NAMED = /\b([a-z0-9][a-z0-9_-]*)((?:\.[a-z0-9_-]+)*)\.(testnet|near)\b/g;
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu;
 
-/** Rounds to at most 2 decimals; says "about" when that changed the value. */
 export function speakNumber(value: string): string {
   const n = Number(value);
   if (!Number.isFinite(n)) return value;

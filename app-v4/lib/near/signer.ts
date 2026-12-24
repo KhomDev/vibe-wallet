@@ -1,8 +1,3 @@
-/**
- * Signer layer. This is the only module that turns a confirmed action into a
- * signed NEAR transaction. API routes must not import it. Secrets stay in the
- * caller process (the browser) and are never put in a request body.
- */
 import { Account, KeyPair, PublicKey, actions, type KeyPairString } from "near-api-js";
 import {
   NETWORK_ID,
@@ -30,7 +25,6 @@ export type SignedTx = {
   hash: string;
   feeYocto: bigint;
   success: boolean;
-  /** True when the send call failed but the hash was found on chain afterwards. */
   reconciled: boolean;
 };
 
@@ -38,11 +32,6 @@ export { SendError };
 
 const tabLocks = new Map<string, Promise<unknown>>();
 
-/**
- * Runs one signing operation per account at a time: across tabs with the Web Locks API when the
- * browser has it, and always within this tab. Two sends can no longer read the same access-key
- * nonce and race each other.
- */
 export async function withAccountLock<T>(accountId: string, fn: () => Promise<T>): Promise<T> {
   const previous = tabLocks.get(accountId) ?? Promise.resolve();
   const run: Promise<T> = previous.catch(() => undefined).then(async (): Promise<T> => {
@@ -109,11 +98,6 @@ export async function executeScopedCall(input: {
   return { hash: sent.hash, feeYocto: sent.feeYocto, success: true, reconciled: sent.reconciled };
 }
 
-/**
- * Sends prepared transactions with the browser key (used for an Intents swap, whose policy check the
- * caller ran with assessSwap). Only Transfer and FunctionCall actions are accepted, and only to the
- * receivers the caller allows.
- */
 export async function executePrepared(input: {
   accountId: string;
   fullSecret: string;
@@ -159,7 +143,6 @@ export async function executeTransfer(input: {
   spentTodayYocto: bigint;
   userConfirmed: boolean;
   confirmationPhrase: string | null;
-  /** Called after every check passed, right before the transaction is signed and sent. */
   onBeforeBroadcast?: () => void;
 }): Promise<SignedTx & { balance: BalanceView | null }> {
   const refuse = (message: string): never => {

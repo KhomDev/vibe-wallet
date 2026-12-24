@@ -1,22 +1,3 @@
-/**
- * Mainnet check of the 2026-11-14 logic, with no private key: nothing is signed or broadcast.
- *
- *   npx tsx scripts/mainnet-check.ts [account] [allowlisted-recipient] [out.json]
- *
- * Defaults to the account and recipient of the 13 Nov 2026 mainnet proof. Checks, against live
- * NEAR mainnet:
- *   1. the RPC really is mainnet (chain_id), and the shared-demo signer refuses to sign there;
- *   2. the wallet policy on the live balance: an allowlisted 0.01 NEAR send passes with the slide
- *      only, 0.05 needs the phrase (threshold), 0.06 is over the per-send cap, and an unknown
- *      recipient is refused;
- *   3. the account has a full-access key on chain (what executeTransfer verifies before signing);
- *   4. send reconciliation: the proof transactions are looked up by hash exactly as the signer
- *      does after a timeout, and are reported as landed;
- *   5. a NEAR Intents 1Click quote with dry: true (quote only, no deposit address, no trade);
- *   6. the TriagePay policy wallet's limits, read from its contract (view calls);
- *   7. the confirm-card swap up to the signature: an executable quote (dry: false) is verified and the
- *      exact transactions are built from the account's chain state. They are not signed or sent.
- */
 import { writeFileSync } from "node:fs";
 
 process.env.NEAR_NETWORK = "mainnet";

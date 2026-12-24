@@ -90,9 +90,7 @@ export function WalletTab({
   demo?: boolean;
   globalKilled?: boolean;
   agentSlot?: ReactNode;
-  /** Who holds the key: this browser, the user's own wallet, or the demo server. */
   custody?: "browser" | "wallet" | "demo";
-  /** Wallet Selector module id when a wallet is connected. */
   connectedWallet?: string | null;
 }) {
   const [tokens, setTokens] = useState<TokenBalance[]>(() => loadingBalances(TOKENS));

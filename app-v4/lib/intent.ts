@@ -41,6 +41,7 @@ export function hasHiddenCharacters(input: string): boolean {
   return HIDDEN.test(input);
 }
 
+const NEGATED_STOP = /\b(?:don't|dont|do not|never|not)\s+(?:\w+\s+)?(?:stop|freeze|halt)\b/;
 const NEGATED_SEND = /\b(?:don't|dont|do not|never|not|no)\b[^.!?]{0,24}\b(?:send|transfer|pay|stop|swap|sell|exchange|convert|allow|trust|whitelist)\b/;
 
 // "Who can I send to?", "show my allowlist", "list allow list entries", "my contacts", "allowed recipients".
@@ -91,19 +92,21 @@ export function parseIntent(input: string): WalletIntent {
     return { type: "unknown", reason: "that has hidden characters in it. retype the account name." };
   }
 
-  if (/\b(stop|kill switch|freeze|halt)\b/.test(text) && !/\b(do not|don't|dont|never|not)\b/.test(text)) {
+  if (/\bkill switch status\b/.test(text)) return { type: "show_safety" };
+  if (/\b(?:disable|turn off|switch off)(?: the| my)? kill\b/.test(text)) return { type: "resume" };
+  if (/\b(stop|kill switch|freeze|halt)\b/.test(text) && !NEGATED_STOP.test(text)) {
     return { type: "stop" };
   }
   if (NEGATED_SEND.test(text)) {
     return { type: "unknown", reason: "sounds like you don't want to send, so nothing's drafted." };
   }
-  if (/\b(resume|unfreeze|turn sending back on|disable the kill)\b/.test(text)) {
+  if (/\b(resume|unfreeze|turn sending back on)\b/.test(text)) {
     return { type: "resume" };
   }
   if (/\b(help|what can you do|what can i say)\b/.test(text)) return { type: "help" };
   if (ALLOWLIST_QUERY.test(text)) return { type: "show_allowlist" };
   if (/\b(on[- ]?chain (limits?|policy|rules)|triagepay|policy wallet|contract limits?)\b/.test(text)) return { type: "onchain_limits" };
-  if (/\b(safety|limits|kill switch status)\b/.test(text)) return { type: "show_safety" };
+  if (/\b(safety|limits)\b/.test(text)) return { type: "show_safety" };
   if (/\b(explain|what happened|what did i|last transaction|last tx)\b/.test(text)) {
     return { type: "explain_last" };
   }

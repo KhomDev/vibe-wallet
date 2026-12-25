@@ -106,3 +106,10 @@ test("a negated swap or allow drafts nothing", () => {
   assert.equal(parseIntent("do not allow mallory").type, "unknown");
   assert.equal(acceptModelIntent("never swap 1 near to usdc", { type: "quote_swap", amountNear: "1", toSymbol: "USDC" }).type, "unknown");
 });
+
+test("stop words turn the kill switch on, and only a negated or off request does not", () => {
+  for (const text of ["stop", "stop, do not send anything", "don't send anything, freeze it", "kill switch"]) assert.equal(parseIntent(text).type, "stop", text);
+  for (const text of ["don't stop", "never freeze my account"]) assert.notEqual(parseIntent(text).type, "stop", text);
+  for (const text of ["disable the kill switch", "turn off the kill switch"]) assert.equal(parseIntent(text).type, "resume", text);
+  assert.equal(parseIntent("kill switch status").type, "show_safety");
+});

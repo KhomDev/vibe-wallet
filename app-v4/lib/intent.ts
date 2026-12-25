@@ -1,6 +1,6 @@
 import { isValidAccountId, resolveAccountInput } from "./account-id";
 import { NETWORK_ID } from "./config";
-import { accountsSaid, canonicalDecimal, isBareNameWord, isOnlyNearAmountSaid, isOnlyRecipientSaid, numbersSaid } from "./said-values";
+import { accountsSaid, isBareNameWord, isOnlyNearAmountSaid, isOnlyRecipientSaid, isOnlySymbolSaid, numbersSaid, canonicalDecimal } from "./said-values";
 
 export type WalletIntent =
   | { type: "get_balance" }
@@ -270,6 +270,34 @@ export function mentionsAmount(message: string, amountNear: string): boolean {
   return isOnlyNearAmountSaid(normalizeUtterance(message), amountNear);
 }
 
+const LIMIT_WORDS = { perTxNear: /\b(?:per|each|transaction|send)\b/, dailyNear: /\b(?:daily|day)\b/, thresholdNear: /\b(?:threshold|confirm)\b/ } as const;
+
+function modelValuesWereSaid(message: string, intent: WalletIntent): boolean {
+  const text = normalizeUtterance(message);
+  switch (intent.type) {
+    case "send":
+    case "schedule_send":
+      return isOnlyRecipientSaid(text, intent.recipient) && mentionsAmount(message, intent.amountNear);
+    case "allow":
+      return mentionsAccount(message, intent.recipient);
+    case "quote_swap":
+      return mentionsAmount(message, intent.amountNear) && isOnlySymbolSaid(text, intent.toSymbol);
+    case "price_rule": {
+      const said = numbersSaid(text);
+      return !said.unreadable
+        && said.usd.size === 1 && said.usd.has(canonicalDecimal(String(intent.belowUsd)))
+        && said.near.size === 1 && said.near.has(canonicalDecimal(intent.amountNear))
+        && isOnlySymbolSaid(text, intent.toSymbol);
+    }
+    case "set_limit": {
+      const fields = (Object.keys(LIMIT_WORDS) as (keyof typeof LIMIT_WORDS)[]).filter((field) => intent[field] !== undefined);
+      return fields.length === 1 && LIMIT_WORDS[fields[0]].test(text) && mentionsAmount(message, intent[fields[0]]!);
+    }
+    default:
+      return true;
+  }
+}
+
 const CORROBORATE: Partial<Record<WalletIntent["type"], RegExp>> = {
   stop: /\b(stop|kill|freeze|halt|pause)\b/,
   resume: /\b(resume|unfreeze|unpause|back on|start sending|turn on)\b/,
@@ -282,11 +310,7 @@ const CORROBORATE: Partial<Record<WalletIntent["type"], RegExp>> = {
 export function acceptModelIntent(message: string, intent: WalletIntent): WalletIntent {
   const text = normalizeUtterance(message);
   if (hasHiddenCharacters(message) || NEGATED_SEND.test(text)) return parseIntent(message);
-  if ((intent.type === "send" || intent.type === "schedule_send") && (!isOnlyRecipientSaid(text, intent.recipient) || !mentionsAmount(message, intent.amountNear))) {
-    return parseIntent(message);
-  }
-  if (intent.type === "allow" && !mentionsAccount(message, intent.recipient)) return parseIntent(message);
-  if (intent.type === "price_rule" && !numbersSaid(text).near.has(canonicalDecimal(intent.amountNear))) return parseIntent(message);
+  if (!modelValuesWereSaid(message, intent)) return parseIntent(message);
   const needed = CORROBORATE[intent.type];
   if (needed && !needed.test(text)) return parseIntent(message);
   return intent;

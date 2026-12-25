@@ -280,7 +280,8 @@ The production site runs on **mainnet** with your own wallet (see [Mainnet](#mai
   kept only if your own words back it:
   - the recipient must be a whole account name you said (`alice.evil.testnet` does not pass for
     `alice.testnet`);
-  - the amount must be a number you said;
+  - the amount must be the one amount of NEAR you said, read as a whole number ("five hundred" is not 5);
+  - a swap's token, a price rule's price and a limit's new value must be ones you said too;
   - actions such as stop or a swap need a matching word.
 
   "Don't send…" is never drafted as a send. Names with hidden or look-alike characters are refused.

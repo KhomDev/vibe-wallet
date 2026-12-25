@@ -130,3 +130,10 @@ export function isOnlyNearAmountSaid(normalized: string, amountNear: string): bo
   const said = numbersSaid(normalized);
   return !said.unreadable && said.usd.size === 0 && said.near.size === 1 && said.near.has(canonicalDecimal(amountNear));
 }
+
+const SYMBOL_WORDS = { USDC: /\busdc\b/, USDT: /\b(?:usdt|tether)\b/, ETH: /\b(?:eth|ether|ethereum)\b/ } as const;
+
+export function isOnlySymbolSaid(normalized: string, symbol: keyof typeof SYMBOL_WORDS): boolean {
+  const said = (Object.keys(SYMBOL_WORDS) as (keyof typeof SYMBOL_WORDS)[]).filter((name) => SYMBOL_WORDS[name].test(normalized));
+  return said.length === 1 && said[0] === symbol;
+}

@@ -13,6 +13,30 @@ function reaches(message: string, intent: WalletIntent): boolean {
   return JSON.stringify(accepted) === JSON.stringify(intent);
 }
 
+test("a swap amount or token the user did not say never reaches the card", () => {
+  const swap = (amountNear: string, toSymbol: "USDC" | "USDT" | "ETH" = "USDC"): WalletIntent => ({ type: "quote_swap", amountNear, toSymbol });
+  assert.deepEqual(acceptModelIntent("swap 0.1 near to usdc", swap("1")), swap("0.1"));
+  assert.deepEqual(acceptModelIntent("swap 0.1 near to usdc", swap("0.1", "USDT")), swap("0.1"));
+  assert.equal(acceptModelIntent("can you swap some near into usdc", swap("1")).type, "unknown");
+  assert.equal(acceptModelIntent("swap 5 usdc for near", swap("5")).type, "unknown");
+  assert.equal(reaches("could you get me usdc for half a near", swap("0.5")), true);
+  assert.equal(reaches("trade 0.2 near into tether please, swap it", swap("0.2", "USDT")), true);
+});
+
+test("a price rule keeps the said price and the said amount apart", () => {
+  const rule = (belowUsd: number, amountNear: string): WalletIntent => ({ type: "price_rule", belowUsd, amountNear, toSymbol: "USDC" });
+  const said = "when near goes under $3 please quote 0.5 near into usdc";
+  assert.equal(reaches(said, rule(3, "0.5")), true);
+  assert.equal(reaches(said, rule(30, "0.5")), false);
+  assert.equal(reaches(said, rule(0.5, "3")), false);
+});
+
+test("a limit the user did not say is never drafted", () => {
+  assert.deepEqual(acceptModelIntent("set daily limit to 3", { type: "set_limit", dailyNear: "300" }), parseIntent("set daily limit to 3"));
+  assert.deepEqual(acceptModelIntent("set daily limit to 3", { type: "set_limit", perTxNear: "3" }), parseIntent("set daily limit to 3"));
+  assert.equal(reaches("make my daily cap three near", { type: "set_limit", dailyNear: "3" }), true);
+});
+
 test("digits inside an account name are not an amount", () => {
   assert.equal(reaches("send some near to bob2.testnet", send("2", "bob2.testnet")), false);
   assert.equal(reaches("pay carol-5.testnet", send("5", "carol-5.testnet")), false);

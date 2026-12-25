@@ -1,5 +1,6 @@
 import { isValidAccountId, resolveAccountInput } from "./account-id";
 import { NETWORK_ID } from "./config";
+import { canonicalDecimal, isOnlyNearAmountSaid, numbersSaid } from "./said-values";
 
 export type WalletIntent =
   | { type: "get_balance" }
@@ -26,7 +27,7 @@ export type WalletIntent =
   | { type: "onchain_limits" }
   | { type: "unknown"; reason: string };
 
-const AMOUNT = "([0-9]+(?:\\.[0-9]+)?)";
+const AMOUNT = "(?<![a-z0-9.,_-])([0-9]+(?:\\.[0-9]+)?)(?![0-9%]|[.,][0-9]|(?!n\\b|near\\b)[a-z])";
 // An account token must end at whitespace, the end, or ASCII punctuation. Anything else right after
 // it (a zero-width space, a combining mark, a non-ASCII letter) means the id was not what it looks
 // like, so the match fails instead of silently truncating "bo​b.testnet" to "bo".
@@ -273,32 +274,8 @@ export function mentionsAccount(message: string, recipient: string): boolean {
   return accountTokens(message).has(recipient);
 }
 
-const NUMBER_WORDS: Record<string, string> = {
-  zero: "0", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10",
-  half: "0.5", "a half": "0.5", "a tenth": "0.1", "one tenth": "0.1",
-};
-
-function sameDecimal(left: string, right: string): boolean {
-  const norm = (value: string) => {
-    const [whole, fraction = ""] = value.replace(/^0+(?=\d)/, "").split(".");
-    return `${whole || "0"}.${fraction.replace(/0+$/, "")}`;
-  };
-  return norm(left) === norm(right);
-}
-
 export function mentionsAmount(message: string, amountNear: string): boolean {
-  const text = normalizeUtterance(message);
-  const numbers = text.match(/\d+(?:\.\d+)?|\.\d+/g) ?? [];
-  if (numbers.some((value) => sameDecimal(value.startsWith(".") ? `0${value}` : value, amountNear))) return true;
-  for (const [word, value] of Object.entries(NUMBER_WORDS)) {
-    if (new RegExp(`\\b${word}\\b`).test(text) && sameDecimal(value, amountNear)) return true;
-  }
-  const point = text.match(/\b(zero|one|two|three|four|five|six|seven|eight|nine)?\s*point\s+(zero|one|two|three|four|five|six|seven|eight|nine)\b/);
-  if (point) {
-    const value = `${NUMBER_WORDS[point[1] ?? "zero"] ?? "0"}.${NUMBER_WORDS[point[2]]}`;
-    if (sameDecimal(value, amountNear)) return true;
-  }
-  return false;
+  return isOnlyNearAmountSaid(normalizeUtterance(message), amountNear);
 }
 
 const CORROBORATE: Partial<Record<WalletIntent["type"], RegExp>> = {
@@ -317,7 +294,7 @@ export function acceptModelIntent(message: string, intent: WalletIntent): Wallet
     return parseIntent(message);
   }
   if (intent.type === "allow" && !mentionsAccount(message, intent.recipient)) return parseIntent(message);
-  if (intent.type === "price_rule" && !mentionsAmount(message, intent.amountNear)) return parseIntent(message);
+  if (intent.type === "price_rule" && !numbersSaid(text).near.has(canonicalDecimal(intent.amountNear))) return parseIntent(message);
   const needed = CORROBORATE[intent.type];
   if (needed && !needed.test(text)) return parseIntent(message);
   return intent;

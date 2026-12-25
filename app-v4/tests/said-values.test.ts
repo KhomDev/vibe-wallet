@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { acceptModelIntent, parseIntent, type WalletIntent } from "../lib/intent";
+
+const BOB = "bob.testnet";
+
+function send(amountNear: string, recipient = BOB): WalletIntent {
+  return { type: "send", recipient, amountNear };
+}
+
+function reaches(message: string, intent: WalletIntent): boolean {
+  const accepted = acceptModelIntent(message, intent);
+  return JSON.stringify(accepted) === JSON.stringify(intent);
+}
+
+test("digits inside an account name are not an amount", () => {
+  assert.equal(reaches("send some near to bob2.testnet", send("2", "bob2.testnet")), false);
+  assert.equal(reaches("pay carol-5.testnet", send("5", "carol-5.testnet")), false);
+});
+
+test("a piece of a larger or unclear number is not the amount", () => {
+  const cases: [string, string][] = [
+    ["please send bob 1,5 near", "5"],
+    ["please send bob 1,000 near", "1"],
+    ["please send bob five hundred near", "5"],
+    ["please send bob twenty five near", "5"],
+    ["please send bob point two five near", "0.2"],
+    ["please send bob one and a half near", "1"],
+    ["please send bob one and a half near", "0.5"],
+    ["please send bob 1/2 near", "1"],
+    ["please send bob half of my balance", "0.5"],
+    ["please send bob 5% of my near", "5"],
+    ["please send bob -5 near", "5"],
+    ["please send bob 1e3 near", "1"],
+    ["please send bob two hundredths near", "2"],
+    ["please send bob minus 5 near", "5"],
+    ["please send bob 5 k near", "5"],
+  ];
+  for (const [message, amount] of cases) assert.equal(reaches(message, send(amount)), false, `${message} -> ${amount}`);
+});
+
+test("spoken amounts are read as one number", () => {
+  const cases: [string, string][] = [
+    ["please send bob twenty five near", "25"],
+    ["please send bob twenty-five near", "25"],
+    ["please send bob point two five near", "0.25"],
+    ["please send bob zero point oh five near", "0.05"],
+    ["please send bob one point 5 near", "1.5"],
+    ["please send bob one and a half near", "1.5"],
+    ["please send bob half a near", "0.5"],
+    ["please send bob a tenth of a near", "0.1"],
+    ["please send bob two near", "2"],
+    ["please send bob 0.10near", "0.1"],
+  ];
+  for (const [message, amount] of cases) assert.equal(reaches(message, send(amount)), true, `${message} -> ${amount}`);
+});
+
+test("an amount in another currency is not an amount of NEAR", () => {
+  for (const message of ["please send bob 5 usdc", "please send bob $5", "please send bob 5 dollars", "please send bob €5"]) {
+    assert.equal(reaches(message, send("5")), false, message);
+  }
+});
+
+test("two payments in one sentence are never mixed", () => {
+  const message = "send 1 near to alice.testnet and 5 to bob.testnet";
+  assert.equal(reaches(message, send("5", "alice.testnet")), false);
+  assert.equal(reaches(message, send("1", "bob.testnet")), false);
+});
+
+test("the local parser never keeps a piece of a number", () => {
+  assert.equal(parseIntent("set daily limit to 1,000").type, "unknown");
+  assert.equal(parseIntent("set transaction limit to 1,5").type, "unknown");
+  assert.equal(parseIntent("set daily limit to 5k").type, "unknown");
+  assert.deepEqual(parseIntent("send 0.1near to bob.testnet"), send("0.1"));
+});

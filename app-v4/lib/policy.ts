@@ -1,5 +1,5 @@
 import { isImplicitAccountId } from "./account-id";
-import { DEFAULT_STORED_POLICY } from "./config";
+import { DEFAULT_STORED_POLICY, NETWORK_ID } from "./config";
 import { formatNear, parseNear } from "./units";
 
 export type StoredPolicy = {
@@ -126,7 +126,7 @@ export function assessSend(policy: Policy, facts: SendFacts, ownAccountId?: stri
   } else if (policy.allowlistOnly && !allowlisted) {
     blockReason = "Allowlist-only is on, and this recipient is not on it.";
   } else if (!implicit && !facts.accountExists) {
-    blockReason = "That named account does not exist on testnet. NEAR will not create it with a transfer.";
+    blockReason = `That named account does not exist on ${NETWORK_ID}. NEAR will not create it with a transfer.`;
   } else if (facts.amountYocto + facts.feeYocto > facts.availableYocto) {
     blockReason = "Your available balance does not cover this amount plus the estimated fee.";
   }

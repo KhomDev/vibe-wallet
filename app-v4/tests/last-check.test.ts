@@ -3,7 +3,7 @@ import { after, before, beforeEach, test } from "node:test";
 import { KeyPair } from "near-api-js";
 import { installRpcStub } from "./helpers/rpc-stub";
 import { SendError } from "../lib/near/broadcast";
-import { executeTransfer } from "../lib/near/signer";
+import { executePrepared, executeTransfer } from "../lib/near/signer";
 import { reserveSwapSpend, walletSendError, walletTransfer } from "../lib/near/wallet-send";
 import { assessSwap, defaultStoredPolicy, toPolicy } from "../lib/policy";
 import { parseNear } from "../lib/units";
@@ -116,4 +116,20 @@ test("only a wallet error that says the user declined gives the reserved spend b
   for (const message of ["Connection closed before the response arrived", "Failed to fetch status for user account", "request timeout", "The transaction was rejected: {\"Failure\":{}}"]) {
     assert.equal(walletSendError(new Error(message)).outcome, "unknown", message);
   }
+});
+
+test("prepared swap transactions go only to the contracts the caller allowed, and only when confirmed", async () => {
+  const prepared = (receiverId: string, userConfirmed = true) => executePrepared({
+    accountId: ALICE,
+    fullSecret: key.toString(),
+    expectedPublicKey: key.getPublicKey().toString(),
+    transactions: [{ receiverId, actions: [{ type: "Transfer", params: { deposit: "5" } }] }],
+    allowedReceivers: [BOB],
+    userConfirmed,
+  });
+  await assert.rejects(prepared("mallory.testnet"), isRefusal);
+  await assert.rejects(prepared(BOB, false), isRefusal);
+  assert.equal(stub.sent.length, 0);
+  await prepared(BOB);
+  assert.equal(stub.sent.length, 1);
 });

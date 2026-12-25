@@ -25,7 +25,7 @@ const LONG_AGO = utcDay(new Date(Date.now() - 60 * DAY_MS));
 
 let stub: ReturnType<typeof installRpcStub>;
 before(() => {
-  stub = installRpcStub({ known: ["demo-account.testnet", "demo-friend.testnet"] });
+  stub = installRpcStub({ known: ["demo-account.testnet", "demo-friend.testnet", "carol.testnet"] });
 });
 after(() => {
   stub.restore();
@@ -109,4 +109,9 @@ test("a run that crosses midnight UTC does not reset what the new day has alread
     globalThis.fetch = stubbedFetch;
     mock.timers.reset();
   }
+});
+
+test("a scheduled payment stops when its recipient is no longer on the allowlist", async () => {
+  await runCron(stateWithDailyPayment({ rules: [{ ...stateWithDailyPayment({}).rules[0], recipient: "carol.testnet" }] }));
+  assert.equal(stub.sent.length, 0);
 });

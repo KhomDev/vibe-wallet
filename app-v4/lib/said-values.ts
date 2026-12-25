@@ -1,4 +1,19 @@
-import { isImplicitAccountId } from "./account-id";
+import { isImplicitAccountId, isValidAccountId, resolveAccountInput } from "./account-id";
+import { NETWORK_ID } from "./config";
+
+// A bare one of these after "to" describes someone; it is not an account name. "my.near" still is.
+const NOT_BARE_NAMES = new Set([
+  "a", "an", "the", "my", "our", "your", "his", "her", "their", "its", "this", "that", "these", "those",
+  "me", "myself", "him", "them", "us", "you", "it", "someone", "somebody", "everyone", "anyone",
+  "send", "pay", "transfer", "swap", "sell", "buy", "quote", "convert", "exchange", "make", "give", "get", "cover", "split",
+  "to", "for", "from", "and", "or", "not", "please", "near", "usdc", "usdt", "eth", "every", "each", "allow", "trust", "whitelist", "add",
+]);
+
+const POSSESSIVE_RECIPIENT = /\bto (?:my|our|your|his|her|their|the|a|an|this|that|some)\b/;
+
+export function isBareNameWord(token: string): boolean {
+  return NOT_BARE_NAMES.has(token);
+}
 
 function wordsOf(normalized: string): string[] {
   return normalized
@@ -8,6 +23,17 @@ function wordsOf(normalized: string): string[] {
     .filter(Boolean);
 }
 
+function resolvedAccount(word: string): string | null {
+  const token = word.replace(/^@+/, "");
+  if (!/^[a-z0-9][a-z0-9._-]{1,63}$/.test(token) || isBareNameWord(token)) return null;
+  const accountId = resolveAccountInput(token, NETWORK_ID);
+  return isValidAccountId(accountId) ? accountId : null;
+}
+
+export function accountsSaid(normalized: string): Set<string> {
+  return new Set(wordsOf(normalized).map(resolvedAccount).filter((account): account is string => account !== null));
+}
+
 function isPlainNumber(word: string): boolean {
   return /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(word);
 }
@@ -15,6 +41,19 @@ function isPlainNumber(word: string): boolean {
 function looksWrittenAsAccount(word: string): boolean {
   if (word.startsWith("@") || isImplicitAccountId(word)) return true;
   return word.includes(".") && /[a-z]/.test(word);
+}
+
+export function isOnlyRecipientSaid(normalized: string, recipient: string): boolean {
+  const words = wordsOf(normalized);
+  const explicit = new Set<string>();
+  words.forEach((word, index) => {
+    if (isPlainNumber(word) || NUMBER_WORD.test(word)) return;
+    if (!looksWrittenAsAccount(word) && words[index - 1] !== "to") return;
+    const account = resolvedAccount(word);
+    if (account) explicit.add(account);
+  });
+  if (explicit.size > 0) return explicit.size === 1 && explicit.has(recipient);
+  return !POSSESSIVE_RECIPIENT.test(normalized) && accountsSaid(normalized).has(recipient);
 }
 
 const UNITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];

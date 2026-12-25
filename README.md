@@ -81,7 +81,7 @@ Android wrapper. You say or type what you want. Some examples:
 - *"send 0.1 NEAR to bob"*
 - *"swap 0.03 NEAR to USDC"*
 - *"what did my last transaction do?"*
-- *"every Friday send 0.1 NEAR to my editor"*
+- *"every Friday send 0.1 NEAR to alice"*
 
 Here is what happens next:
 

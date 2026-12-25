@@ -1,6 +1,6 @@
 import { isValidAccountId, resolveAccountInput } from "./account-id";
 import { NETWORK_ID } from "./config";
-import { canonicalDecimal, isOnlyNearAmountSaid, numbersSaid } from "./said-values";
+import { accountsSaid, canonicalDecimal, isBareNameWord, isOnlyNearAmountSaid, isOnlyRecipientSaid, numbersSaid } from "./said-values";
 
 export type WalletIntent =
   | { type: "get_balance" }
@@ -74,6 +74,8 @@ function asAccount(value: string): string | null {
   return isValidAccountId(accountId) ? accountId : null;
 }
 
+const NAME_THE_RECIPIENT = "who's that? say the account name, like bob or bob.testnet.".replace("testnet", NETWORK_ID === "mainnet" ? "near" : "testnet");
+
 function asSymbol(value: string): "USDT" | "USDC" | "ETH" | null {
   const symbol = value.toUpperCase();
   if (symbol === "USDT" || symbol === "TETHER") return "USDT";
@@ -140,6 +142,7 @@ export function parseIntent(input: string): WalletIntent {
   const leading = text.match(new RegExp(`\\bevery\\s+(friday|week|weekly|day|daily)\\s*,?\\s+(?:send|transfer|pay)\\s+${AMOUNT}\\s*(?:near|n)?\\s+to\\s+${ACCOUNT}`));
   if (scheduled || leading) {
     const [amount, account, when] = scheduled ? [scheduled[1], scheduled[2], scheduled[3]] : [leading![2], leading![3], leading![1]];
+    if (isBareNameWord(account)) return { type: "unknown", reason: NAME_THE_RECIPIENT };
     const recipient = asAccount(account);
     if (!recipient) return { type: "unknown", reason: "hmm, that recipient isn't a valid NEAR account." };
     const cadence = /friday|week/.test(when) ? "weekly_friday" : "daily";
@@ -169,6 +172,7 @@ const swap = text.match(
 
   const sendTo = text.match(new RegExp(`(?:send|transfer|pay)\\s+${AMOUNT}\\s*(?:near|n)?\\s+to\\s+${ACCOUNT}`));
   if (sendTo) {
+    if (isBareNameWord(sendTo[2])) return { type: "unknown", reason: NAME_THE_RECIPIENT };
     const recipient = asAccount(sendTo[2]);
     if (!recipient) return { type: "unknown", reason: "hmm, that recipient isn't a valid NEAR account." };
     return { type: "send", amountNear: sendTo[1], recipient };
@@ -258,20 +262,8 @@ export function sanitizeIntent(value: unknown): WalletIntent | null {
   }
 }
 
-function accountTokens(message: string): Set<string> {
-  const tokens = new Set<string>();
-  for (const raw of normalizeUtterance(message).split(/[\s,;!?()[\]"']+/)) {
-    const token = raw.replace(/^@+/, "").replace(/[.:]+$/, "");
-    if (!/^[a-z0-9][a-z0-9._-]{1,63}$/.test(token)) continue;
-    tokens.add(token);
-    const resolved = resolveAccountInput(token, NETWORK_ID);
-    if (isValidAccountId(resolved)) tokens.add(resolved);
-  }
-  return tokens;
-}
-
 export function mentionsAccount(message: string, recipient: string): boolean {
-  return accountTokens(message).has(recipient);
+  return accountsSaid(normalizeUtterance(message)).has(recipient);
 }
 
 export function mentionsAmount(message: string, amountNear: string): boolean {
@@ -290,7 +282,7 @@ const CORROBORATE: Partial<Record<WalletIntent["type"], RegExp>> = {
 export function acceptModelIntent(message: string, intent: WalletIntent): WalletIntent {
   const text = normalizeUtterance(message);
   if (hasHiddenCharacters(message) || NEGATED_SEND.test(text)) return parseIntent(message);
-  if ((intent.type === "send" || intent.type === "schedule_send") && (!mentionsAccount(message, intent.recipient) || !mentionsAmount(message, intent.amountNear))) {
+  if ((intent.type === "send" || intent.type === "schedule_send") && (!isOnlyRecipientSaid(text, intent.recipient) || !mentionsAmount(message, intent.amountNear))) {
     return parseIntent(message);
   }
   if (intent.type === "allow" && !mentionsAccount(message, intent.recipient)) return parseIntent(message);

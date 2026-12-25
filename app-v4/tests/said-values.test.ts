@@ -67,6 +67,21 @@ test("two payments in one sentence are never mixed", () => {
   assert.equal(reaches(message, send("1", "bob.testnet")), false);
 });
 
+test("with several names, only the one after 'to' can be the recipient", () => {
+  assert.equal(reaches("alice says hi, please send 1 near to bob", send("1", "alice.testnet")), false);
+  assert.equal(reaches("alice says hi, please send 1 near to bob", send("1")), true);
+  assert.equal(reaches("send 1 near to bob.testnet, not mallory.testnet", send("1", "mallory.testnet")), false);
+  assert.equal(reaches("send 1 near to myself.testnet", send("1", "send.testnet")), false);
+});
+
+test("a description such as 'my editor' is not an account", () => {
+  for (const message of ["send 0.1 NEAR to my editor", "Every Friday send 0.1 NEAR to my editor", "send 0.1 near to the", "send 1 near to him"]) {
+    assert.equal(parseIntent(message).type, "unknown", message);
+  }
+  assert.equal(reaches("send 0.1 near to my editor", send("0.1", "editor.testnet")), false);
+  assert.deepEqual(parseIntent("send 0.1 near to my.testnet"), send("0.1", "my.testnet"));
+});
+
 test("the local parser never keeps a piece of a number", () => {
   assert.equal(parseIntent("set daily limit to 1,000").type, "unknown");
   assert.equal(parseIntent("set transaction limit to 1,5").type, "unknown");

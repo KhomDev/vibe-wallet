@@ -7,9 +7,9 @@ on X, or open a GitHub issue titled "Security contact request" with no details, 
 private channel. Do not put details of anything that could move funds or expose a key in a public issue.
 Include the affected route or file, the steps, and what you observed.
 
-`vibe-wallet-flame.vercel.app` runs on NEAR **mainnet** and has no shared account. The shared demo runs on NEAR
-**testnet** at `vibe-wallet-testnet.vercel.app`. Please do not run load or drain tests against either; the demo
-account is shared with judges and other visitors. A local build
+This project is finished and no longer maintained. Do not use it with real money. The shared demo runs on NEAR
+**testnet** at `vibe-wallet-testnet.vercel.app`. Please do not run load or drain tests against it; the demo
+account is shared with other visitors. A local build
 (`app-v4/README.md`) reproduces every server route.
 
 ## What protects what

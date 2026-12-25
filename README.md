@@ -8,37 +8,37 @@
 check it, and nothing is signed until you confirm: in your own wallet, or with a slide.** A scheduled payment
 (demo account only) is confirmed once, when you create the rule.
 
-[![Live on mainnet](https://img.shields.io/badge/Live_on_mainnet-vibe--wallet--flame.vercel.app-000000?style=flat-square&logo=vercel&logoColor=white)](https://vibe-wallet-flame.vercel.app)
+[![Status: finished](https://img.shields.io/badge/Status-finished-555555?style=flat-square)](#status-finished-december-2026)
 [![Free testnet demo](https://img.shields.io/badge/Free_testnet_demo-vibe--wallet--testnet.vercel.app-7B61FF?style=flat-square&logo=vercel&logoColor=white)](https://vibe-wallet-testnet.vercel.app/?app=1&demo=1)
-[![Android APK](https://img.shields.io/badge/Android-APK-3DDC84?style=flat-square&logo=android&logoColor=white)](https://vibe-wallet-flame.vercel.app/download/vibe-wallet.apk)
-[![NEAR](https://img.shields.io/badge/NEAR-live_on_mainnet-00EC97?style=flat-square&logo=near&logoColor=black)](#mainnet)
+[![NEAR](https://img.shields.io/badge/NEAR-ran_on_mainnet-00EC97?style=flat-square&logo=near&logoColor=black)](#mainnet)
 [![NEAR AI Cloud](https://img.shields.io/badge/NEAR_AI_Cloud-Whisper_%2B_GLM-0A84FF?style=flat-square)](#near-technology-used)
 [![NEAR Intents](https://img.shields.io/badge/NEAR_Intents-executed_swaps-7B61FF?style=flat-square)](#executed-near-intents-swaps-mainnet)
 [![CI](https://img.shields.io/github/actions/workflow/status/KhomDev/vibe-wallet/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/KhomDev/vibe-wallet/actions)
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-F5A623?style=flat-square)](LICENSE)
-[![Browser extension: coming soon](https://img.shields.io/badge/Browser_extension-coming_soon-FF4FD8?style=flat-square&logo=googlechrome&logoColor=white)](#browser-extension-coming-soon)
 
 Built at **NEAR HACKATHON 2026**
 
-[Live app (mainnet)](https://vibe-wallet-flame.vercel.app) · [Try it free (testnet demo for judges)](https://vibe-wallet-testnet.vercel.app/?app=1&demo=1) · [Try it in 60 seconds](#try-it-in-60-seconds) · [Two layers of limits](#two-layers-of-limits-vibe-wallet--triagepay) · [Mainnet swap](#executed-near-intents-swaps-mainnet) · [Mainnet proof](#mainnet-proof) · [Security](#security-model) · [Architecture](docs/ARCHITECTURE.md)
+[Try it free (testnet demo)](https://vibe-wallet-testnet.vercel.app/?app=1&demo=1) · [Try it in 60 seconds](#try-it-in-60-seconds) · [Two layers of limits](#two-layers-of-limits-vibe-wallet--triagepay) · [Mainnet swap](#executed-near-intents-swaps-mainnet) · [Mainnet proof](#mainnet-proof) · [Security](#security-model) · [Architecture](docs/ARCHITECTURE.md)
 
 </div>
 
 ---
 
-> **🧩 Browser extension: coming soon.** Vibe Wallet in your browser toolbar: a popup or side panel where you type or say a command, and it hands the transaction to the wallet you already use to sign. Like MetaMask, but you talk to it, and it never stores your keys.
-<a id="browser-extension-coming-soon"></a>
+## Status: finished, December 2026
+
+I built Vibe Wallet for NEAR HACKATHON 2026 and ran it on NEAR mainnet in November 2026. I no longer maintain it.
+Use the testnet demo to look around. **Do not use it with real money**: nobody will fix problems found from now on.
+The mainnet transactions linked below are the record of what ran.
 
 ## Try it free (testnet demo for judges)
 
 No wallet, no sign-up, no real money: **[vibe-wallet-testnet.vercel.app](https://vibe-wallet-testnet.vercel.app/?app=1&demo=1)** opens the shared
 testnet demo account in one tap. It is the same code as production, built for NEAR testnet, with real testnet
-transfers (capped, allowlisted, rate-limited, key on the server) and NEAR Intents quotes. The production app at
-[vibe-wallet-flame.vercel.app](https://vibe-wallet-flame.vercel.app) is NEAR mainnet with your own wallet.
+transfers (capped, allowlisted, rate-limited, key on the server) and NEAR Intents quotes.
 
 ## Screenshots
 
-Live on **NEAR mainnet**: [vibe-wallet-flame.vercel.app](https://vibe-wallet-flame.vercel.app). Captured 14 Nov 2026 (Europe/Budapest) from the production deployment, connected (watch-only, nothing signed) as `hlpok1lad.tg`.
+Captured 14 Nov 2026 from the mainnet deployment of that time, connected (watch-only, nothing signed) as `hlpok1lad.tg`.
 
 <p align="center"><img src="docs/screenshots/landing.png" alt="Vibe Wallet landing: personal voice wallet on NEAR mainnet, Connect your NEAR wallet" width="900"></p>
 
@@ -144,21 +144,20 @@ Our team built two NEAR HACKATHON projects that put limits between an AI and you
 | What it stops | A misheard word, a prompt injection, or a model that invents a recipient or amount | A hijacked agent, even one holding its own key: payments outside the limits are refused by the chain |
 | Confirmation | You, for every send | The contract; above a threshold, the owner approves on chain |
 
-**What is integrated today:**
+**What is integrated:**
 
 - **Live card.** The Wallet tab has a **Limits enforced on chain** card that reads a deployed TriagePay
   policy wallet with view calls only. It shows the agent's per-payment cap, daily cap, remaining budget,
   payee allowlist, owner-review threshold, review queue, and pause flag.
 - **Voice.** Saying "show on-chain limits" opens the same card.
-- **Defaults.** Mainnet reads [`tp-wallet.hlpok1lad.tg`](https://nearblocks.io/address/tp-wallet.hlpok1lad.tg)
-  with agent `tp-agent2.hlpok1lad.tg`. Testnet reads `tpd-e947e7-wallet.testnet`. Set
+- **Defaults.** Testnet reads `tpd-e947e7-wallet.testnet`. Mainnet has no default since the TriagePay mainnet
+  wallets were closed, so the card is hidden there. Set
   `NEXT_PUBLIC_POLICY_WALLET_ID` and `NEXT_PUBLIC_POLICY_AGENT_ID` to point at another wallet.
-- **Verified on mainnet.** The values the card shows are part of the mainnet check below: agent active,
+- **Verified on mainnet in November 2026.** The values the card showed were part of the mainnet check below: agent active,
   payee `gateway.hlpok1lad.tg`, 1e6 / 4e6 yocto-wNEAR per payment / per day.
 
-**Next:** Vibe Wallet's agent rules pay through a TriagePay policy wallet, so the agent holds a pay-only
-function-call key. Even a compromised app server could not exceed the contract's limits. That is the
-roadmap, not this build.
+Not built: agent rules that pay through a TriagePay policy wallet, where a compromised app server could not
+exceed the contract's limits.
 
 ## How a send is confirmed
 
@@ -350,9 +349,8 @@ Full record (quote, deposit address, intent hashes, settlement): [docs/evidence/
 
 ## Mainnet
 
-**The deployed app runs on NEAR mainnet** (since 14 Nov 2026): production on Vercel is built with
-`NEXT_PUBLIC_NEAR_NETWORK=mainnet`, reads the free FastNEAR mainnet RPC, and quotes real swaps through the
-NEAR Intents 1Click API. Every send and swap is signed by the user's own wallet (HOT, MyNearWallet, Intear);
+**The app ran on NEAR mainnet from 14 Nov 2026.** A build with `NEXT_PUBLIC_NEAR_NETWORK=mainnet` reads the free
+FastNEAR mainnet RPC and quotes real swaps through the NEAR Intents 1Click API. Every send and swap is signed by the user's own wallet (HOT, MyNearWallet, Intear);
 the server holds no mainnet key. The shared demo account, its agent and the daily cron are testnet-only: in a
 mainnet build their routes return 404, so anonymous visitors can't act on mainnet. A testnet build (the
 default, `NEXT_PUBLIC_NEAR_NETWORK` unset) keeps the free shared demo; it runs as a separate Vercel project at
@@ -376,7 +374,7 @@ The check needs no private key and signs nothing.
 - **Signer checks:** the account's full-access key is visible to the signer's key check, and the three
   proof transactions reconcile by hash.
 - **Quotes:** a dry quote works.
-- **TriagePay:** the policy wallet's limits are read from its contract.
+- **TriagePay:** the policy wallet's limits were read from its contract. This check was removed with the wallet.
 - **Swap:** the confirm-card swap was built and verified up to the signature, as described above.
 
 Evidence: [docs/evidence/mainnet-check-2026-11-14.json](docs/evidence/mainnet-check-2026-11-14.json). Details:
@@ -471,14 +469,6 @@ Full detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 Go-to-market: NEAR community and hackathon audiences first; then creators (voice tipping, recurring
 payments); then partner wallets through the SDK; then cross-chain payouts through Intents.
 
-## Roadmap
-
-| Phase | Scope |
-| --- | --- |
-| **Now (hackathon)** | Live on NEAR mainnet; voice wallet; NEAR AI intents bound to your words; Wallet Selector (no key pasting); guardrails and kill switch; executed NEAR Intents swaps from the confirm card on mainnet; live TriagePay on-chain limits; testnet agent; security review remediated |
-| **Next** | Agent payments routed through a TriagePay policy wallet (pay-only agent key, limits on chain); a browser extension (**coming soon**) that is a popup or side panel for typed or spoken commands and hands the transaction to your existing wallet to sign (no key storage in the extension); app-fee collection; APK 1.2; a shared rate-limit store |
-| **Later** | Chain Signatures for multi-chain accounts; passkey-backed browser accounts; store releases; SDK beta |
-
 ## Testing
 
 | Check | Result (14 Nov 2026) |
@@ -502,7 +492,7 @@ Then open http://127.0.0.1:43123/?app=1. Variable names and purposes are in `app
 commit values. Without `NEAR_AI_API_KEY`, the deterministic local parser answers, and the UI says so. For
 mainnet, set `NEXT_PUBLIC_NEAR_NETWORK=mainnet`.
 
-Note: `https://vibe-wallet.vercel.app` is an unrelated third-party app. The live URL is `https://vibe-wallet-flame.vercel.app`.
+Note: `https://vibe-wallet.vercel.app` is an unrelated third-party app. The testnet demo is `https://vibe-wallet-testnet.vercel.app`.
 
 ## Team
 

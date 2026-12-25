@@ -66,7 +66,7 @@ Also checked on mainnet by `npm run mainnet:check`, without a key:
 
 | Check | Result |
 | --- | --- |
-| TriagePay policy wallet limits read from chain | `tp-wallet.hlpok1lad.tg`: agent `tp-agent2.hlpok1lad.tg` active, 1e6 yocto-wNEAR per payment, 4e6 per day, payees `[gateway.hlpok1lad.tg]` |
+| TriagePay policy wallet limits read from chain (wallet closed later; check removed) | `tp-wallet.hlpok1lad.tg`: agent `tp-agent2.hlpok1lad.tg` active, 1e6 yocto-wNEAR per payment, 4e6 per day, payees `[gateway.hlpok1lad.tg]` |
 | Executable 1Click quote (`dry: false`) | 0.03 NEAR to about 0.1022 USDC (min 0.1012); delivers to and refunds `hlpok1lad.tg`; passed `verifyLiveQuote` |
 | Swap policy (0.05 NEAR cap) | Allowed, confirm phrase required |
 | Exact unsigned transactions | 1 transaction to `wrap.near`: `near_deposit` (0.03 NEAR), `storage_deposit` (deposit address), `ft_transfer` (0.03 wNEAR); 0.03125 NEAR attached in total |

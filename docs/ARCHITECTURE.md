@@ -78,7 +78,7 @@ The app does not depend on the browser's Web Speech API, which fails with a `net
 
 ## Limits enforced on chain (TriagePay)
 
-`lib/near/policy-wallet.ts` reads a [TriagePay](https://github.com/KhomDev/TriagePay) policy-wallet contract with `get_config`, `get_agent` and `get_review_policy` (view calls only). `components/OnChainLimitsCard.tsx` shows the result in the Wallet tab, and the `onchain_limits` intent ("show on-chain limits") opens it. Defaults: `tp-wallet.hlpok1lad.tg` / `tp-agent2.hlpok1lad.tg` on mainnet, `tpd-e947e7-wallet.testnet` / `tpd-e947e7-agent.testnet` on testnet. Vibe Wallet's own limits are app-enforced; TriagePay's are contract-enforced on every `pay`.
+`lib/near/policy-wallet.ts` reads a [TriagePay](https://github.com/KhomDev/TriagePay) policy-wallet contract with `get_config`, `get_agent` and `get_review_policy` (view calls only). `components/OnChainLimitsCard.tsx` shows the result in the Wallet tab, and the `onchain_limits` intent ("show on-chain limits") opens it. Defaults: none on mainnet (the card is hidden), `tpd-e947e7-wallet.testnet` / `tpd-e947e7-agent.testnet` on testnet. Vibe Wallet's own limits are app-enforced; TriagePay's are contract-enforced on every `pay`.
 
 ## Demo state and limits
 

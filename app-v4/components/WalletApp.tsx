@@ -5,7 +5,7 @@ import { suggestTestnetAccountId } from "@/lib/account-id";
 import { shortAccount } from "@/lib/allowlist";
 import { addAgentRule, previewDemoSend, requestQuote, resolveIntent, runAgentNow, sendDemoTransfer, updateDemoPolicy, fetchAgentStatus, type IntentSource, type QuoteView } from "@/lib/client";
 import type { AgentLog, AgentRule } from "@/lib/agent-types";
-import { EXAMPLE_ACCOUNT, explorerAccountUrl, explorerTxUrl, IS_MAINNET, NETWORK_ID, SCOPED_CONTRACT_ID, SWAP_MAX_NEAR, WRAP_CONTRACT_ID } from "@/lib/config";
+import { EXAMPLE_ACCOUNT, explorerAccountUrl, explorerTxUrl, IS_MAINNET, POLICY_WALLET_ID, NETWORK_ID, SCOPED_CONTRACT_ID, SWAP_MAX_NEAR, WRAP_CONTRACT_ID } from "@/lib/config";
 import { publicError } from "@/lib/errors";
 import { explainTransaction, mergeHistory, type HistoryItem } from "@/lib/history";
 import type { WalletIntent } from "@/lib/intent";
@@ -534,6 +534,10 @@ export function WalletApp() {
       return;
     }
     if (intent.type === "onchain_limits") {
+      if (!POLICY_WALLET_ID) {
+        say("this build isn't connected to a TriagePay contract.", nextSource, nextNote);
+        return;
+      }
       setLimitsRefresh((value) => value + 1);
       setTab("wallet");
       say("those limits live in a TriagePay contract, so the chain enforces them. details are in the wallet tab.", nextSource, nextNote);
@@ -987,8 +991,8 @@ export function WalletApp() {
           say("got the phrase, now slide it.", null, null);
           return;
         }
-        if (card?.kind === "send" && card.check.allowlisted && !card.check.needsPhrase && !card.check.blockReason && isAffirmative(text)) {
-          void confirmRef.current();
+        if (card && isAffirmative(text)) {
+          say("slide the card to confirm.", null, null);
           return;
         }
         void handleRef.current(text);
@@ -1491,7 +1495,7 @@ export function WalletApp() {
                 <h2 className="text-lg font-semibold">Autonomous agent</h2>
                 <p className="text-sm text-muted">Scheduled payments and price rules run on the shared demo account, with the demo&apos;s limits. They are not available for a personal wallet in this build.</p>
               </section>
-            )}<OnChainLimitsCard refreshKey={limitsRefresh} /></>}
+            )}{POLICY_WALLET_ID ? <OnChainLimitsCard refreshKey={limitsRefresh} /> : null}</>}
             availableNear={available}
             nearPrice={nearPrice}
             hidden={hidden}

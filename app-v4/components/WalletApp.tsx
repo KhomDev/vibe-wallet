@@ -12,7 +12,7 @@ import type { WalletIntent } from "@/lib/intent";
 import { accountExists, createFundedAccount, estimateTransferFee, fetchHistory, getProvider, isScopedKey, listKeys, readBalance, type BalanceView, type KeySummary } from "@/lib/near/read";
 import { addScopedKey, executePrepared, executeScopedCall, executeTransfer, SendError } from "@/lib/near/signer";
 import { disconnectWallet, takeWalletRedirect, walletSend } from "@/lib/near/wallet-connector";
-import { walletTransfer } from "@/lib/near/wallet-send";
+import { reserveSwapSpend, walletTransfer } from "@/lib/near/wallet-send";
 import { buildSwapTransactions, readSwapChainState, requestLiveQuote, submitDeposit, verifyLiveQuote, waitForSwap } from "@/lib/intents-swap-client";
 import { assessSend, assessSwap, normalizePhrase, phraseMatches, toPolicy, type StoredPolicy } from "@/lib/policy";
 import { encryptSlot, isConnectedSession, isDemoSession, sessionFromSlot, slotFromSession, type Session } from "@/lib/session";
@@ -300,27 +300,30 @@ export function WalletApp() {
     setTab("orb");
   }
 
-  async function executeSwap(current: Session, card: Extract<Pending, { kind: "swap" }>, policyNow: ReturnType<typeof toPolicy>) {
+  async function executeSwap(current: Session, card: Extract<Pending, { kind: "swap" }>) {
     if (Date.parse(card.quote.deadline) < Date.now() + 60_000) throw new Error("This quote is about to expire. Ask for the swap again.");
     const amountYocto = BigInt(card.amountYocto);
     const [nextBalance, feeYocto] = await Promise.all([readBalance(current.accountId), estimateTransferFee(false)]);
-    const check = assessSwap(policyNow, {
-      amountYocto,
-      extraYocto: BigInt(card.attachedYocto) - amountYocto,
-      feeYocto: feeYocto * 8n,
-      availableYocto: BigInt(nextBalance?.availableYocto ?? "0"),
-      spentTodayYocto: loadSpend(current.accountId),
-      maxSwapYocto: parseNear(SWAP_MAX_NEAR),
-    });
-    if (check.blockReason) throw new Error(check.blockReason);
     const destination = card.quote.destinationAsset.replace(/^nep141:/, "");
     let hashes: string[] = [];
     let reserved = false;
-    const reserve = () => {
+    const onReserved = () => {
       addSpend(current.accountId, amountYocto);
       reserved = true;
       savePendingSend(current.accountId, { hash: "", recipient: card.quote.depositAddress, amountYocto: card.amountYocto, at: Date.now(), viaRedirect: true, depositAddress: card.quote.depositAddress, toSymbol: card.quote.toSymbol });
     };
+    const reserve = () => reserveSwapSpend({
+      readPolicy: () => toPolicy(loadPolicy()),
+      readSpentTodayYocto: () => loadSpend(current.accountId),
+      facts: {
+        amountYocto,
+        extraYocto: BigInt(card.attachedYocto) - amountYocto,
+        feeYocto: feeYocto * 8n,
+        availableYocto: BigInt(nextBalance?.availableYocto ?? "0"),
+        maxSwapYocto: parseNear(SWAP_MAX_NEAR),
+      },
+      onReserved,
+    });
     try {
       if (isConnectedSession(current)) {
         setBusy("Approve the swap in your wallet…");
@@ -741,7 +744,7 @@ export function WalletApp() {
       }
       if (card.kind === "swap") {
         if (card.check.blockReason) return;
-        await executeSwap(current, card, parsed);
+        await executeSwap(current, card);
         return;
       }
       if (card.kind === "allow") {
@@ -836,8 +839,8 @@ export function WalletApp() {
             accountId: current.accountId,
             recipient: card.recipient,
             amountYocto,
-            policy: parsed,
-            spentTodayYocto: loadSpend(current.accountId),
+            readPolicy: () => toPolicy(loadPolicy()),
+            readSpentTodayYocto: () => loadSpend(current.accountId),
             userConfirmed: true,
             confirmationPhrase: phrase,
             onBeforeBroadcast: () => {
@@ -878,8 +881,8 @@ export function WalletApp() {
           expectedPublicKey: current.fullPublicKey,
           recipient: card.recipient,
           amountYocto,
-          policy: parsed,
-          spentTodayYocto: loadSpend(current.accountId),
+          readPolicy: () => toPolicy(loadPolicy()),
+          readSpentTodayYocto: () => loadSpend(current.accountId),
           userConfirmed: true,
           confirmationPhrase: phrase,
           // Count the spend before broadcasting; give it back only if the send certainly did not happen.

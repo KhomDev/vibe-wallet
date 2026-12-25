@@ -40,7 +40,7 @@ export function hasHiddenCharacters(input: string): boolean {
   return HIDDEN.test(input);
 }
 
-const NEGATED_SEND = /\b(?:don't|dont|do not|never|not|no)\b[^.!?]{0,24}\b(?:send|transfer|pay|stop)\b/;
+const NEGATED_SEND = /\b(?:don't|dont|do not|never|not|no)\b[^.!?]{0,24}\b(?:send|transfer|pay|stop|swap|sell|exchange|convert|allow|trust|whitelist)\b/;
 
 // "Who can I send to?", "show my allowlist", "list allow list entries", "my contacts", "allowed recipients".
 const ALLOWLIST_QUERY = new RegExp(

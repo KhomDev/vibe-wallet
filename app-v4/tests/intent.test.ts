@@ -100,3 +100,9 @@ test("a recurring request with the cadence first is a schedule, never an immedia
   assert.deepEqual(parseIntent("Every day send 0.1 NEAR to bob.testnet"), { type: "schedule_send", amountNear: "0.1", recipient: "bob.testnet", cadence: "daily" });
   assert.equal(parseIntent("each month pay 1 NEAR to bob.testnet").type, "unknown");
 });
+
+test("a negated swap or allow drafts nothing", () => {
+  assert.equal(parseIntent("don't swap 1 near to usdc").type, "unknown");
+  assert.equal(parseIntent("do not allow mallory").type, "unknown");
+  assert.equal(acceptModelIntent("never swap 1 near to usdc", { type: "quote_swap", amountNear: "1", toSymbol: "USDC" }).type, "unknown");
+});

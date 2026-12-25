@@ -66,7 +66,7 @@ The app does not depend on the browser's Web Speech API, which fails with a `net
 - **Connected wallet:** `lib/near/wallet-connector.ts` sets up NEAR Wallet Selector 10.1.4 with HOT, MyNearWallet and Intear (loaded on demand, FastNEAR RPC). Sign-in passes no `contractId`, so no function-call key is requested; the app learns the account id only. `lib/near/wallet-send.ts` re-runs `assessSend` with live data and only then calls the wallet's `signAndSendTransaction`. The daily counter is reserved first, and a pending record is written before a browser wallet redirects away; on return, `takeWalletRedirect` reads `transactionHashes` or `errorCode` and the spend is kept or given back.
 - **Browser account:** `lib/near/signer.ts` signs in the browser with the decrypted full-access key. It verifies the key is a full-access key for the account, runs `assessSend` with live data, holds a per-account lock (Web Locks across tabs), and broadcasts through `lib/near/broadcast.ts`, which computes the transaction hash before sending and looks it up if the send call fails. The daily counter is reserved right before broadcast and returned only if the send certainly did not happen.
 - **Demo account:** `lib/server/transfer.ts` signs on the server, only on testnet (`NETWORK_ID` and the node's `chain_id`), one signature at a time per instance.
-- API routes under `app/api` and `lib/server` never import the browser signer (a test checks this). Quotes are forced to `dry: true`.
+- API routes under `app/api` and `lib/server` never import the browser signer (a test checks this). `/api/quote` and price rules always ask for a dry quote; only `/api/intents/quote` (mainnet) asks for an executable one.
 
 ## Executed NEAR Intents swaps (mainnet builds)
 

@@ -5,7 +5,8 @@
 # Vibe Wallet
 
 **Talk to your NEAR wallet. NEAR AI turns your words into a proposed transaction, limits written in code
-check it, and nothing is signed until you confirm: in your own wallet, or with a slide.**
+check it, and nothing is signed until you confirm: in your own wallet, or with a slide.** A scheduled payment
+(demo account only) is confirmed once, when you create the rule.
 
 [![Live on mainnet](https://img.shields.io/badge/Live_on_mainnet-vibe--wallet--flame.vercel.app-000000?style=flat-square&logo=vercel&logoColor=white)](https://vibe-wallet-flame.vercel.app)
 [![Free testnet demo](https://img.shields.io/badge/Free_testnet_demo-vibe--wallet--testnet.vercel.app-7B61FF?style=flat-square&logo=vercel&logoColor=white)](https://vibe-wallet-testnet.vercel.app/?app=1&demo=1)
@@ -96,7 +97,8 @@ Here is what happens next:
 5. **Show the card.** A confirm card shows exactly what will be signed.
 6. **Confirm.** You confirm by sliding, plus typing your confirm phrase when the policy asks for it.
    **Your own wallet** (HOT, MyNearWallet or Intear, through NEAR Wallet Selector) then shows its own
-   approval screen and signs. The app never holds your key.
+   approval screen and signs, so the app never holds that key. A new testnet account is different: its key
+   is created and stored, encrypted, in your browser (see [Three ways to use it](#three-ways-to-use-it)).
 
 On mainnet the same flow executes a real **NEAR Intents** swap from the confirm card, under the same limits.
 
@@ -305,14 +307,15 @@ The production site runs on **mainnet** with your own wallet (see [Mainnet](#mai
   - Your stop switch, allowlist and agent rules belong to your visitor cookie. Only the operator controls
     the global kill switch.
 - **Web hardening:**
-  - A CSP with `frame-ancestors 'none'` and `X-Frame-Options: DENY`: the app cannot be framed, and scripts
-    load from the app's own origin only.
+  - A CSP with `frame-ancestors 'none'` and `X-Frame-Options: DENY`: the app cannot be framed, and script
+    files load from the app's own origin only. Inline scripts are allowed (`'unsafe-inline'`), so the CSP
+    does not stop an injected inline script.
   - Cross-site and non-JSON state-changing requests are rejected.
   - API responses are never cached.
   - The paid NEAR AI routes are rate-limited.
 - **Dependencies:** wallet modules are pinned to exact versions and loaded lazily. Meteor Wallet's SDK
-  was left out because it pulls dependencies with open high-severity advisories. Production dependencies
-  have 0 high and 0 critical advisories.
+  was left out because it pulls dependencies with open high-severity advisories. On 14 Nov
+  2026 production dependencies had 0 high and 0 critical advisories; run `npm audit --omit=dev` for today's.
 
 The full record: [docs/SECURITY-REVIEW-2026-11-14.md](docs/SECURITY-REVIEW-2026-11-14.md). An internal
 review found 0 Critical, 0 High, 8 Medium, 18 Low and 13 Info. 33 are fixed and tested, 3 are fixed in the
@@ -333,7 +336,7 @@ All enforced on the server (`app-v4/lib/server/demo-limits.ts`):
 ## Mainnet proof
 
 **14 Nov 2026, 16:17–16:18 CET: one executed NEAR Intents swap on NEAR mainnet**, run through the app's own
-executed-swap path (`lib/server/intents-swap.ts`, 1Click `dry:false`, 0.05 NEAR cap), account `hlpok1lad.tg`.
+executed-swap path (`app-v4/lib/server/intents-swap.ts`, 1Click `dry:false`, 0.05 NEAR cap), account `hlpok1lad.tg`.
 
 | Step | Mainnet transaction |
 |---|---|
@@ -355,7 +358,7 @@ mainnet build their routes return 404, so anonymous visitors can't act on mainne
 default, `NEXT_PUBLIC_NEAR_NETWORK` unset) keeps the free shared demo; it runs as a separate Vercel project at
 [vibe-wallet-testnet.vercel.app](https://vibe-wallet-testnet.vercel.app), linked from the mainnet landing page (`NEXT_PUBLIC_TESTNET_DEMO_URL`).
 
-**13 Nov 2026, real transactions** through the app's code (`scripts/mainnet-proof.ts`, account `hlpok1lad.tg`):
+**13 Nov 2026, real transactions** through the app's code (`app-v4/scripts/mainnet-proof.ts`, account `hlpok1lad.tg`):
 
 | Action | Mainnet transaction |
 | --- | --- |
@@ -404,7 +407,7 @@ flowchart LR
 - **Wallets:** NEAR Wallet Selector 10.1.4 with HOT, MyNearWallet and Intear, loaded on demand, with
   FastNEAR RPC.
 - **AI:** NEAR AI Cloud for speech-to-text and intent classification. The keys stay on the server.
-- **Chain:** `near-api-js` with FastNEAR RPC. Browser signing lives in `lib/near/signer.ts`, wallet
+- **Chain:** `near-api-js` with FastNEAR RPC. Paths below are in `app-v4/`. Browser signing lives in `lib/near/signer.ts`, wallet
   signing in `lib/near/wallet-send.ts`, demo signing in `lib/server/transfer.ts`. A test checks that API
   routes never import the browser signer.
 - **Intents:** `lib/intents-swap-client.ts` (verify and build) and `app/api/intents/*` (quote, submit,
@@ -482,7 +485,7 @@ payments); then partner wallets through the SDK; then cross-chain payouts throug
 | --- | --- |
 | Unit, route and security tests (`npm test`) | 94/94 passed. They include the real route handlers driven against a stub RPC that decodes every signed transaction, the swap verifier and builder, the rule that a blocked send never reaches the wallet, and the Wallet-tab balance retry / fallback-RPC path |
 | Typecheck / lint / production build | 0 errors / 0 errors / passed |
-| Local production build against NEAR testnet (`scripts/e2e-http.mjs`) | 19/19, with real transfers |
+| Local production build against NEAR testnet (`app-v4/scripts/e2e-http.mjs`) | 19/19, with real transfers |
 | NEAR mainnet, key-free (`npm run mainnet:check`) | 16/16, nothing signed |
 | Browser load of the build | The wallet list renders HOT, MyNearWallet and Intear, with no CSP violations |
 | Playwright (desktop, iPhone 13 and Pixel 7 profiles) | Last run on 13 Nov; not re-run for the 14 Nov changes |

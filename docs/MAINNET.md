@@ -1,6 +1,6 @@
 # Mainnet proof
 
-The deployed Vibe Wallet runs on NEAR testnet so anyone can try it without real money. To show that the same code works with real value, two tiny mainnet actions were executed on 13 November 2026 (afternoon, Europe/Budapest, CET, UTC+1) with `app-v4/scripts/mainnet-proof.ts`.
+Since 14 November 2026 the main deployment runs on NEAR mainnet, and a separate testnet deployment keeps the free shared demo. Before that, to show that the same code works with real value, two tiny mainnet actions were executed on 13 November 2026 (afternoon, Europe/Budapest, CET, UTC+1) with `app-v4/scripts/mainnet-proof.ts`.
 
 Account: [`hlpok1lad.tg`](https://nearblocks.io/address/hlpok1lad.tg). Total cost: about 0.04 NEAR (0.01 NEAR went to the team's own sub-account `gateway.hlpok1lad.tg`, 0.03 NEAR was swapped to USDC, plus gas).
 
@@ -40,14 +40,14 @@ needs no private key and signs nothing. Result on 14 November 2026: **16/16 pass
 | --- | --- |
 | RPC is mainnet | `free.rpc.fastnear.com` reports `chain_id: mainnet` |
 | Shared-demo signer on mainnet | Refuses: "The shared demo account only signs on testnet..." |
-| Live balance and recipient | `hlpok1lad.tg` 2.125 NEAR available; `gateway.hlpok1lad.tg` exists; fee estimate 0.0000446 NEAR |
+| Live balance and recipient | `hlpok1lad.tg` 3.867759 NEAR available; `gateway.hlpok1lad.tg` exists; fee estimate 0.0000446 NEAR |
 | Policy: 0.01 NEAR to the allowlisted recipient | Allowed, slide only |
 | Policy: 0.05 NEAR (at the extra-confirm threshold) | Allowed, needs the confirm phrase (the threshold now applies to allowlisted recipients) |
 | Policy: 0.06 NEAR | Blocked, over the 0.05 NEAR per-send cap |
 | Policy: unknown recipient, allowlist-only | Blocked |
 | Full-access key on chain | 1 full-access key, which is what `executeTransfer` verifies before signing |
 | Reconciliation by hash (what the signer does after a send call fails) | `A4yAYiZC...`, `8w76GGqB...`, `AbmBP4bS...` all found and reported as landed, via `archival-rpc.mainnet.fastnear.com` |
-| NEAR Intents 1Click quote | `dry: true`, 0.03 NEAR to about 0.1027 USDC, no deposit address |
+| NEAR Intents 1Click quote | `dry: true`, 0.03 NEAR to about 0.1022 USDC, no deposit address |
 
 To repeat it:
 

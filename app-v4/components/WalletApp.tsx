@@ -11,8 +11,8 @@ import { explainTransaction, mergeHistory, type HistoryItem } from "@/lib/histor
 import type { WalletIntent } from "@/lib/intent";
 import { accountExists, createFundedAccount, estimateTransferFee, fetchHistory, getProvider, isScopedKey, listKeys, readBalance, type BalanceView, type KeySummary } from "@/lib/near/read";
 import { addScopedKey, executePrepared, executeScopedCall, executeTransfer, SendError } from "@/lib/near/signer";
-import { disconnectWallet, takeWalletRedirect, walletSend } from "@/lib/near/wallet-connector";
-import { reserveSwapSpend, walletTransfer } from "@/lib/near/wallet-send";
+import { disconnectWallet, takeWalletRedirect } from "@/lib/near/wallet-connector";
+import { askWalletToSend, reserveSwapSpend, walletTransfer } from "@/lib/near/wallet-send";
 import { buildSwapTransactions, readSwapChainState, requestLiveQuote, submitDeposit, verifyLiveQuote, waitForSwap } from "@/lib/intents-swap-client";
 import { assessSend, assessSwap, normalizePhrase, phraseMatches, toPolicy, type StoredPolicy } from "@/lib/policy";
 import { encryptSlot, isConnectedSession, isDemoSession, sessionFromSlot, slotFromSession, type Session } from "@/lib/session";
@@ -328,7 +328,7 @@ export function WalletApp() {
       if (isConnectedSession(current)) {
         setBusy("Approve the swap in your wallet…");
         reserve();
-        const outcome = await walletSend(current.accountId, card.transactions);
+        const outcome = await askWalletToSend(current.accountId, card.transactions);
         if (outcome.redirected) return; // continues in handleWalletReturn
         hashes = outcome.hashes;
       } else {
@@ -712,6 +712,18 @@ export function WalletApp() {
     say(`add ${recipient} to your allowlist? type the phrase, then I'll redraft the send.`, null, null);
   }
 
+  async function earlierSendUnsettled(accountId: string): Promise<boolean> {
+    const earlier = loadPendingSend(accountId);
+    if (!earlier) return false;
+    const settled = await reconcilePendingSend(accountId);
+    if (settled) say(settled, null, null);
+    else if (loadPendingSend(accountId)) {
+      setError(`Your earlier send${earlier.hash ? ` (${earlier.hash.slice(0, 8)}…)` : ""} has not confirmed yet. Check your history before sending again.`);
+      return true;
+    }
+    return false;
+  }
+
   async function confirmPending() {
     const current = sessionRef.current;
     const card = pendingRef.current;
@@ -744,6 +756,7 @@ export function WalletApp() {
       }
       if (card.kind === "swap") {
         if (card.check.blockReason) return;
+        if (await earlierSendUnsettled(current.accountId)) return;
         await executeSwap(current, card);
         return;
       }
@@ -821,15 +834,7 @@ export function WalletApp() {
         say(`done, sent ${result.amountNear} to ${result.recipient} ✌️`, null, null);
         return;
       }
-      const earlier = loadPendingSend(current.accountId);
-      if (earlier) {
-        const settled = await reconcilePendingSend(current.accountId);
-        if (settled) say(settled, null, null);
-        else if (loadPendingSend(current.accountId)) {
-          setError(`Your earlier send (${earlier.hash.slice(0, 8)}…) has not confirmed yet. Check your history before sending again.`);
-          return;
-        }
-      }
+      if (await earlierSendUnsettled(current.accountId)) return;
       const amountYocto = BigInt(card.amountYocto);
       if (isConnectedSession(current)) {
         setBusy("Approve the send in your wallet…");

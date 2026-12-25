@@ -4,9 +4,8 @@ import { KeyPair } from "near-api-js";
 import { installRpcStub } from "./helpers/rpc-stub";
 import { SendError } from "../lib/near/broadcast";
 import { executeTransfer } from "../lib/near/signer";
-import { walletTransfer } from "../lib/near/wallet-send";
+import { reserveSwapSpend, walletSendError, walletTransfer } from "../lib/near/wallet-send";
 import { assessSwap, defaultStoredPolicy, toPolicy } from "../lib/policy";
-import { reserveSwapSpend } from "../lib/near/wallet-send";
 import { parseNear } from "../lib/units";
 
 const key = KeyPair.fromRandom("ed25519");
@@ -108,4 +107,13 @@ test("a swap reserves its spend only if the limits still allow it at that moment
   assert.equal(reserved, 0);
   reserve(false, "2");
   assert.equal(reserved, 1);
+});
+
+test("only a wallet error that says the user declined gives the reserved spend back", () => {
+  for (const message of ["User rejected the request", "Rejected by user", "User closed the window before completing the action", "Popup closed", "cancelled"]) {
+    assert.equal(walletSendError(new Error(message)).outcome, "not-sent", message);
+  }
+  for (const message of ["Connection closed before the response arrived", "Failed to fetch status for user account", "request timeout", "The transaction was rejected: {\"Failure\":{}}"]) {
+    assert.equal(walletSendError(new Error(message)).outcome, "unknown", message);
+  }
 });

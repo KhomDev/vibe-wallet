@@ -73,18 +73,13 @@ function counts(bucket: RateBucket | undefined, now: Date): { hour: number; day:
 export type DemoGate = { ok: true } | { ok: false; reason: string; status: 403 | 429 };
 
 export type SpendRequest = {
-  /** Visitor key that owns the spend ("v:…", "ip:…"). */
   visitorKey: string;
-  /** Network key, or null when there is none (for example a legacy rule). */
   ipKey: string | null;
   amountYocto: bigint;
-  /** Estimated network fee, counted against the global budget only. */
   feeYocto: bigint;
-  /** The visitor's daily NEAR limit from the wallet policy. */
   visitorDailyYocto: bigint;
 };
 
-/** Checks every server-side limit for one send against the given state. */
 export function checkDemoGate(state: AgentState, request: SpendRequest, now = new Date()): DemoGate {
   const limits = demoLimits();
   const cost = request.amountYocto + request.feeYocto;
@@ -133,14 +128,9 @@ export type Reservation = {
   costYocto: string;
   day: string;
   hour: string;
-  /** The visitor's spend today before this reservation. */
   spentBeforeYocto: string;
 };
 
-/**
- * Checks the gate and records the spend in one step. Throws AbortTransaction when a limit is hit,
- * which aborts the surrounding `transact` without writing.
- */
 export function reserveDemoSpend(state: AgentState, request: SpendRequest, now = new Date()): { state: AgentState; reservation: Reservation } {
   const gate = checkDemoGate(state, request, now);
   if (!gate.ok) throw new AbortTransaction(gate.reason, gate.status);
@@ -169,7 +159,6 @@ export function reserveDemoSpend(state: AgentState, request: SpendRequest, now =
   };
 }
 
-/** Gives a reservation back after a send that certainly did not move NEAR. */
 export function releaseDemoSpend(state: AgentState, reservation: Reservation, now = new Date()): AgentState {
   if (reservation.day !== utcDay(now)) return state;
   const amount = BigInt(reservation.amountYocto);
@@ -193,7 +182,6 @@ export function releaseDemoSpend(state: AgentState, reservation: Reservation, no
   return { ...next, spentYocto: (global > 0n ? global : 0n).toString() };
 }
 
-/** Durable per-key action counter (agent runs, policy writes). */
 export function checkAndBump(state: AgentState, key: string, perHour: number, now = new Date()): { state: AgentState; ok: boolean } {
   const current = counts(state.rates[key], now);
   if (current.hour >= perHour) return { state, ok: false };

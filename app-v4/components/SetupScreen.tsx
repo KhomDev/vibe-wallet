@@ -14,13 +14,6 @@ import { MIN_PASSPHRASE, passphraseProblem } from "@/lib/vault";
 import { Brand, Stage } from "./Chrome";
 import { HoloOrb } from "./HoloOrb";
 
-/**
- * Three ways in, and none of them asks for a private key:
- * - connect your own NEAR wallet (HOT, MyNearWallet, Intear): the wallet keeps the key and signs;
- * - create a fresh testnet account: the key is generated in this browser and encrypted here;
- * - try the shared demo: the testnet key stays on the server.
- * Pasting a secret key into the app is no longer offered. Wallets created earlier still unlock.
- */
 export function SetupScreen({ onReady, onDemo, onConnected }: {
   onReady: (session: Session, vault: VaultRecord) => void;
   onDemo: (session: Session, policy: StoredPolicy) => void;

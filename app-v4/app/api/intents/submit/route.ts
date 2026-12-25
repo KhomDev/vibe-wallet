@@ -8,7 +8,6 @@ import { hit, ROUTE_LIMITS, tooMany } from "@/lib/server/rate-limit";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Tells 1Click which transaction paid the deposit address, so the swap starts sooner. Optional. */
 export async function POST(request: Request): Promise<Response> {
   if (!IS_MAINNET) return json({ error: "Executed swaps run on mainnet only." }, { status: 400 });
   const limited = hit(`intents-submit:${clientIp(request)}`, ROUTE_LIMITS.quote);

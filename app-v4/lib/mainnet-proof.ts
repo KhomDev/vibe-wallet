@@ -1,4 +1,3 @@
-/** Real mainnet transactions: the signer send (13 Nov 2026) and the latest executed Intents swap (14 Nov 2026). */
 export const MAINNET_PROOF = {
   account: "hlpok1lad.tg",
   send: {

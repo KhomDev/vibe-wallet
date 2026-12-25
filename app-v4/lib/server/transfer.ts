@@ -1,7 +1,3 @@
-/**
- * Server-side testnet transfer for the shared demo account only.
- * API routes must import this module, not lib/near/signer.ts.
- */
 import { Account, actions } from "near-api-js";
 import { assessSend, phraseMatches, type Policy } from "../policy";
 import { parseNear } from "../units";
@@ -28,10 +24,6 @@ export type ServerTx = {
 
 export { SendError };
 
-/**
- * Re-checks everything and sends. Any refusal before the broadcast is a SendError with
- * broadcast=false, so the caller can safely give the reserved spend back.
- */
 export async function executeDemoTransfer(input: {
   accountId: string;
   secretKey: string;
@@ -39,11 +31,9 @@ export async function executeDemoTransfer(input: {
   recipient: string;
   amountNear: string;
   policy: Policy;
-  /** The visitor's spend today, not counting this send. */
   spentTodayYocto: bigint;
   userConfirmed: boolean;
   confirmationPhrase: string | null;
-  /** Agent rules: the owner's slide when creating the rule is the confirmation. */
   skipPhrase?: boolean;
 }): Promise<ServerTx> {
   const refuse = (message: string): never => {
@@ -97,7 +87,6 @@ export async function executeDemoTransfer(input: {
 
 let signerLock: Promise<unknown> = Promise.resolve();
 
-/** One demo signature at a time per instance, so concurrent visitors do not race for a nonce. */
 function withSignerLock<T>(fn: () => Promise<T>): Promise<T> {
   const run = signerLock.then(fn, fn);
   signerLock = run.catch(() => undefined);

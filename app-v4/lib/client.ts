@@ -116,7 +116,6 @@ export async function previewDemoSend(input: { recipient: string; amountNear: st
     check: import("./policy").SendCheck;
     availableNear: string;
     confirmPhrase: string;
-    /** Required by the send; bound to this visitor, recipient and amount, valid 5 minutes. */
     confirmToken: string | null;
     confirmExpiresAt: number | null;
   };

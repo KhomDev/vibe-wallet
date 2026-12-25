@@ -10,7 +10,6 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-/** "Run agent now": runs the caller's own due rules, at most 6 times an hour per visitor. */
 export async function POST(request: Request): Promise<Response> {
   try {
     assertDurableState();

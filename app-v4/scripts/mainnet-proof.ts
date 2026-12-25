@@ -1,18 +1,3 @@
-/**
- * Mainnet proof for Vibe Wallet.
- *
- * Runs two tiny, real mainnet actions through the app's own code:
- *   1. A NEAR transfer via lib/near/signer.ts executeTransfer (same policy
- *      checks, confirm flag, and full-access key check as the wallet).
- *   2. An executed NEAR Intents swap (NEAR -> USDC) via lib/server/intents-swap.ts.
- *
- * This moves real NEAR. It refuses to run without --broadcast; for a check that signs nothing, use
- * scripts/mainnet-check.ts.
- *
- * Usage (keys come from the environment and are never printed):
- *   NEAR_NETWORK=mainnet MAINNET_ACCOUNT_ID=... MAINNET_PRIVATE_KEY=ed25519:... \
- *   PROOF_RECIPIENT=... npx tsx scripts/mainnet-proof.ts --broadcast [--skip-swap]
- */
 process.env.NEAR_NETWORK = "mainnet";
 
 async function main() {

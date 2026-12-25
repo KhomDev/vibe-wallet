@@ -18,7 +18,6 @@ export const ROUTE_LIMITS = {
   transcribe: [{ max: 15, windowMs: 60_000 }, { max: 200, windowMs: 86_400_000 }],
   quote: [{ max: 20, windowMs: 60_000 }],
   control: [{ max: 30, windowMs: 60_000 }],
-  /** Per-instance ceiling for all callers together on the paid model routes. */
   modelGlobal: [{ max: 600, windowMs: 3_600_000 }],
 } satisfies Record<string, Limit[]>;
 
@@ -30,7 +29,6 @@ function prune(now: number) {
   }
 }
 
-/** Records one hit for `key` if every limit allows it. */
 export function hit(key: string, limits: Limit[], now = Date.now()): { ok: true } | { ok: false; retryAfterSec: number } {
   prune(now);
   const longest = Math.max(...limits.map((limit) => limit.windowMs));
@@ -48,7 +46,6 @@ export function hit(key: string, limits: Limit[], now = Date.now()): { ok: true 
   return { ok: true };
 }
 
-/** Test hook. */
 export function resetRateLimits(): void {
   windows.clear();
 }

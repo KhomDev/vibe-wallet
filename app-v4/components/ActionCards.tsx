@@ -13,7 +13,6 @@ export type Pending =
       balanceAfterNear: string;
       amountYocto: string;
       check: SendCheck;
-      /** Demo only: the server's confirmation token for exactly this send. */
       confirmToken?: string | null;
     }
   | { kind: "resume" }
@@ -23,7 +22,6 @@ export type Pending =
       kind: "swap";
       quote: import("@/lib/intents-swap-client").LiveQuote;
       transactions: import("@/lib/near/wallet-connector").WalletTx[];
-      /** Everything the transactions attach: the swapped amount plus storage deposits. */
       attachedYocto: string;
       amountYocto: string;
       check: SendCheck;
@@ -63,7 +61,6 @@ export function ActionCards({
   receipt: ReceiptView | null;
   quote: QuoteView | null;
   busy: boolean;
-  /** The demo shows its public phrase; a personal wallet only asks for "your confirm phrase". */
   showPhrase: boolean;
   onPhrase: (value: string) => void;
   onConfirm: () => void;

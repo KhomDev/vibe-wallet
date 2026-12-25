@@ -7,7 +7,6 @@ function api(path: string): string {
   return `${INTENTS_API_URL.replace(/\/$/, "")}${path}`;
 }
 
-/** The exact request sent to 1Click for an executable quote. Exported for tests and the mainnet check. */
 export function liveQuoteRequest(input: { accountId: string; amountYocto: bigint; toSymbol: QuoteSymbol; now?: number }) {
   return {
     dry: false,
@@ -25,7 +24,6 @@ export function liveQuoteRequest(input: { accountId: string; amountYocto: bigint
   };
 }
 
-/** Asks 1Click for an executable quote and maps it to the shape the client verifies. */
 export async function fetchLiveQuote(input: { accountId: string; amountYocto: bigint; toSymbol: QuoteSymbol }): Promise<LiveQuote> {
   const request = liveQuoteRequest(input);
   const response = await fetch(api("/quote"), {

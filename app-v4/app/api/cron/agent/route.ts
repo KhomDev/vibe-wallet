@@ -15,11 +15,6 @@ export async function POST(request: Request): Promise<Response> {
   return run(request);
 }
 
-/**
- * Daily Vercel Cron (Authorization: Bearer CRON_SECRET). Runs every visitor's due rules, then
- * mirrors the public part of the state to NEAR Social if it changed. This is the only route that
- * writes the mirror.
- */
 async function run(request: Request): Promise<Response> {
   try {
     const secrets = getDemoSecrets();

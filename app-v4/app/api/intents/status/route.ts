@@ -8,7 +8,6 @@ import { hit, tooMany } from "@/lib/server/rate-limit";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Status of a swap by its deposit address: PENDING_DEPOSIT, PROCESSING, SUCCESS, REFUNDED, FAILED. */
 export async function GET(request: Request): Promise<Response> {
   if (!IS_MAINNET) return json({ error: "Executed swaps run on mainnet only." }, { status: 400 });
   const limited = hit(`intents-status:${clientIp(request)}`, [{ max: 60, windowMs: 60_000 }]);

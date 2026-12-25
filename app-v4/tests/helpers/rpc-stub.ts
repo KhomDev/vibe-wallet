@@ -1,11 +1,6 @@
 import { createHash } from "node:crypto";
 import { baseDecode, baseEncode, decodeSignedTransaction } from "near-api-js";
 
-/**
- * A throwaway NEAR JSON-RPC that answers the calls the server signer makes, so tests can drive
- * the real route handlers end to end. Every broadcast is decoded and recorded; nothing leaves the
- * process. Unknown accounts do not exist; everything else has `balanceNear` NEAR.
- */
 export type SentTransfer = { hash: string; signer: string; receiver: string; depositYocto: string; nonce: bigint };
 
 export function installRpcStub(options: { chainId?: string; balanceYocto?: bigint; known?: string[]; sendDelayMs?: number } = {}) {
@@ -101,5 +96,4 @@ export function installRpcStub(options: { chainId?: string; balanceYocto?: bigin
   };
 }
 
-/** Decodes a base58 block hash so unused-import linting stays quiet in some runners. */
 export const decodeHash = (value: string) => baseDecode(value);

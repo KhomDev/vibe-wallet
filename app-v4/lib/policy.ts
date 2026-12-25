@@ -37,20 +37,12 @@ export type SendCheck = {
   warnings: string[];
   phraseReasons: string[];
   needsPhrase: boolean;
-  /** True when the recipient is on the allowlist. */
   allowlisted?: boolean;
-  /** A known account that differs by a typo or two, offered as "Did you mean". */
   similarTo?: string | null;
 };
 
-/**
- * A swap moves NEAR to a one-time 1Click deposit address, so it is treated like a send to an unknown
- * account: kill switch, per-send and daily limits apply to the swapped amount, the balance must cover
- * the amount plus the attached storage deposits and fees, and the confirm phrase is always required.
- */
 export function assessSwap(policy: Policy, facts: {
   amountYocto: bigint;
-  /** Everything else the transactions attach (storage deposits). */
   extraYocto: bigint;
   feeYocto: bigint;
   availableYocto: bigint;
@@ -87,15 +79,10 @@ export function toPolicy(stored: StoredPolicy): Policy {
   };
 }
 
-/**
- * Case-, punctuation- and spacing-insensitive form of a phrase. Letters and digits of every script
- * are kept, so "密码密码" stays a 4-character phrase instead of collapsing to "".
- */
 export function normalizePhrase(value: string): string {
   return value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim();
 }
 
-/** A phrase counts only if at least 4 letters or digits survive normalization. */
 export function validPhrase(value: string): boolean {
   return normalizePhrase(value).replace(/\s/g, "").length >= 4;
 }

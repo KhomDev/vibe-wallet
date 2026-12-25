@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { after, before, beforeEach, test } from "node:test";
+import { after, before, beforeEach, mock, test } from "node:test";
 import { KeyPair } from "near-api-js";
 import { installRpcStub } from "./helpers/rpc-stub";
-import { LIMITS, MemoryStore, normalize, prune, setStateStore, STATE_VERSION, utcDay, type AgentState } from "../lib/server/state";
+import { LIMITS, MemoryStore, normalize, prune, setStateStore, spentToday, STATE_VERSION, transact, utcDay, type AgentState } from "../lib/server/state";
 import { resetRateLimits } from "../lib/server/rate-limit";
 import { resetDemoNetworkCheck } from "../lib/server/env";
+import { parseNear } from "../lib/units";
 import * as cron from "../app/api/cron/agent/route";
 
 const CRON_SECRET = "test-cron-secret-not-real";
@@ -82,4 +83,30 @@ test("pruning drops idle visitors but never one who owns a rule or pressed stop"
   assert.equal(kept["v:stopped"]?.stopped, true);
   assert.equal(kept["v:idle"], undefined);
   assert.ok(Object.keys(kept).length <= LIMITS.visitors);
+});
+
+test("a run that crosses midnight UTC does not reset what the new day has already spent", async () => {
+  const beforeMidnight = new Date("2026-12-24T23:59:59Z");
+  const afterMidnight = new Date("2026-12-25T00:00:01Z");
+  const stubbedFetch = globalThis.fetch;
+  mock.timers.enable({ apis: ["Date"], now: beforeMidnight });
+  let crossed = false;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (!crossed) {
+      crossed = true;
+      mock.timers.setTime(afterMidnight.getTime());
+      await transact((current) => ({ state: { ...current, spentDay: utcDay(afterMidnight), spentYocto: parseNear("5").toString() }, result: undefined }));
+    }
+    return stubbedFetch(input as RequestInfo, init);
+  }) as typeof fetch;
+  try {
+    const store = new MemoryStore(stateWithDailyPayment({}));
+    setStateStore(store);
+    await cron.GET(new Request("https://vibe.test/api/cron/agent", { headers: { authorization: `Bearer ${CRON_SECRET}` } }));
+    assert.equal(crossed, true);
+    assert.ok(spentToday(store.peek()!, afterMidnight) > parseNear("5"));
+  } finally {
+    globalThis.fetch = stubbedFetch;
+    mock.timers.reset();
+  }
 });

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26: licence
+
+- The licence is now MITNC-1.1 (MIT + No Capture) instead of MIT. Copies already released under MIT stay under MIT.
+
 ## 2026-11-14 (later): wallet connector, executed swaps, on-chain limits
 
 - **No more key pasting.** "Import account" (paste a secret key) is removed. The setup screen offers
@@ -29,7 +33,7 @@
 
 ## 2026-11-14: security remediation
 
-Fixes for every finding of the internal red-team review of `bc01dbb`. The record, finding by finding, is in
+Fixes for every finding of the internal red-team review of `29234fd`. The record, finding by finding, is in
 [docs/SECURITY-REVIEW-2026-11-14.md](docs/SECURITY-REVIEW-2026-11-14.md).
 
 ### Shared demo account

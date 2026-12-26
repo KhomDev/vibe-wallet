@@ -14,7 +14,7 @@ check it, and nothing is signed until you confirm: in your own wallet, or with a
 [![NEAR AI Cloud](https://img.shields.io/badge/NEAR_AI_Cloud-Whisper_%2B_GLM-0A84FF?style=flat-square)](#near-technology-used)
 [![NEAR Intents](https://img.shields.io/badge/NEAR_Intents-executed_swaps-7B61FF?style=flat-square)](#executed-near-intents-swaps-mainnet)
 [![CI](https://img.shields.io/github/actions/workflow/status/KhomDev/vibe-wallet/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/KhomDev/vibe-wallet/actions)
-[![License: MIT](https://img.shields.io/badge/License-MIT-F5A623?style=flat-square)](LICENSE)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-F5A623?style=flat-square)](LICENSE)
 [![Browser extension: coming soon](https://img.shields.io/badge/Browser_extension-coming_soon-FF4FD8?style=flat-square&logo=googlechrome&logoColor=white)](#browser-extension-coming-soon)
 
 Built at **NEAR HACKATHON 2026**
@@ -506,6 +506,11 @@ Hackathon submitter (this project and [TriagePay](https://github.com/KhomDev/Tri
 
 - **Yura (Yuriy Khomenkov)** — team lead · email [yuriykhomekov@gmail.com](mailto:yuriykhomekov@gmail.com) · GitHub [@KhomDev](https://github.com/KhomDev) · X [@YKhomenkov](https://x.com/YKhomenkov)
 
+## Credits
+
+- Design: [Sina Jalilian](https://x.com/Sinajalilian01)
+- Engineering: [KhomDev](https://github.com/KhomDev)
+
 ## License
 
-[MIT](LICENSE)
+MITNC-1.1 (MIT + No Capture). See [LICENSE](LICENSE).

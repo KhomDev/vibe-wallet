@@ -5,14 +5,14 @@ import { suggestTestnetAccountId } from "@/lib/account-id";
 import { shortAccount } from "@/lib/allowlist";
 import { addAgentRule, previewDemoSend, requestQuote, resolveIntent, runAgentNow, sendDemoTransfer, updateDemoPolicy, fetchAgentStatus, type IntentSource, type QuoteView } from "@/lib/client";
 import type { AgentLog, AgentRule } from "@/lib/agent-types";
-import { EXAMPLE_ACCOUNT, explorerAccountUrl, explorerTxUrl, IS_MAINNET, NETWORK_ID, SCOPED_CONTRACT_ID, SWAP_MAX_NEAR, WRAP_CONTRACT_ID } from "@/lib/config";
+import { EXAMPLE_ACCOUNT, explorerAccountUrl, explorerTxUrl, IS_MAINNET, POLICY_WALLET_ID, NETWORK_ID, SCOPED_CONTRACT_ID, SWAP_MAX_NEAR, WRAP_CONTRACT_ID } from "@/lib/config";
 import { publicError } from "@/lib/errors";
 import { explainTransaction, mergeHistory, type HistoryItem } from "@/lib/history";
 import type { WalletIntent } from "@/lib/intent";
 import { accountExists, createFundedAccount, estimateTransferFee, fetchHistory, getProvider, isScopedKey, listKeys, readBalance, type BalanceView, type KeySummary } from "@/lib/near/read";
 import { addScopedKey, executePrepared, executeScopedCall, executeTransfer, SendError } from "@/lib/near/signer";
-import { disconnectWallet, takeWalletRedirect, walletSend } from "@/lib/near/wallet-connector";
-import { walletTransfer } from "@/lib/near/wallet-send";
+import { disconnectWallet, takeWalletRedirect } from "@/lib/near/wallet-connector";
+import { askWalletToSend, reserveSwapSpend, walletTransfer } from "@/lib/near/wallet-send";
 import { buildSwapTransactions, readSwapChainState, requestLiveQuote, submitDeposit, verifyLiveQuote, waitForSwap } from "@/lib/intents-swap-client";
 import { assessSend, assessSwap, normalizePhrase, phraseMatches, toPolicy, type StoredPolicy } from "@/lib/policy";
 import { encryptSlot, isConnectedSession, isDemoSession, sessionFromSlot, slotFromSession, type Session } from "@/lib/session";
@@ -300,32 +300,35 @@ export function WalletApp() {
     setTab("orb");
   }
 
-  async function executeSwap(current: Session, card: Extract<Pending, { kind: "swap" }>, policyNow: ReturnType<typeof toPolicy>) {
+  async function executeSwap(current: Session, card: Extract<Pending, { kind: "swap" }>) {
     if (Date.parse(card.quote.deadline) < Date.now() + 60_000) throw new Error("This quote is about to expire. Ask for the swap again.");
     const amountYocto = BigInt(card.amountYocto);
     const [nextBalance, feeYocto] = await Promise.all([readBalance(current.accountId), estimateTransferFee(false)]);
-    const check = assessSwap(policyNow, {
-      amountYocto,
-      extraYocto: BigInt(card.attachedYocto) - amountYocto,
-      feeYocto: feeYocto * 8n,
-      availableYocto: BigInt(nextBalance?.availableYocto ?? "0"),
-      spentTodayYocto: loadSpend(current.accountId),
-      maxSwapYocto: parseNear(SWAP_MAX_NEAR),
-    });
-    if (check.blockReason) throw new Error(check.blockReason);
     const destination = card.quote.destinationAsset.replace(/^nep141:/, "");
     let hashes: string[] = [];
     let reserved = false;
-    const reserve = () => {
+    const onReserved = () => {
       addSpend(current.accountId, amountYocto);
       reserved = true;
       savePendingSend(current.accountId, { hash: "", recipient: card.quote.depositAddress, amountYocto: card.amountYocto, at: Date.now(), viaRedirect: true, depositAddress: card.quote.depositAddress, toSymbol: card.quote.toSymbol });
     };
+    const reserve = () => reserveSwapSpend({
+      readPolicy: () => toPolicy(loadPolicy()),
+      readSpentTodayYocto: () => loadSpend(current.accountId),
+      facts: {
+        amountYocto,
+        extraYocto: BigInt(card.attachedYocto) - amountYocto,
+        feeYocto: feeYocto * 8n,
+        availableYocto: BigInt(nextBalance?.availableYocto ?? "0"),
+        maxSwapYocto: parseNear(SWAP_MAX_NEAR),
+      },
+      onReserved,
+    });
     try {
       if (isConnectedSession(current)) {
         setBusy("Approve the swap in your wallet…");
         reserve();
-        const outcome = await walletSend(current.accountId, card.transactions);
+        const outcome = await askWalletToSend(current.accountId, card.transactions);
         if (outcome.redirected) return; // continues in handleWalletReturn
         hashes = outcome.hashes;
       } else {
@@ -531,6 +534,10 @@ export function WalletApp() {
       return;
     }
     if (intent.type === "onchain_limits") {
+      if (!POLICY_WALLET_ID) {
+        say("this build isn't connected to a TriagePay contract.", nextSource, nextNote);
+        return;
+      }
       setLimitsRefresh((value) => value + 1);
       setTab("wallet");
       say("those limits live in a TriagePay contract, so the chain enforces them. details are in the wallet tab.", nextSource, nextNote);
@@ -709,6 +716,18 @@ export function WalletApp() {
     say(`add ${recipient} to your allowlist? type the phrase, then I'll redraft the send.`, null, null);
   }
 
+  async function earlierSendUnsettled(accountId: string): Promise<boolean> {
+    const earlier = loadPendingSend(accountId);
+    if (!earlier) return false;
+    const settled = await reconcilePendingSend(accountId);
+    if (settled) say(settled, null, null);
+    else if (loadPendingSend(accountId)) {
+      setError(`Your earlier send${earlier.hash ? ` (${earlier.hash.slice(0, 8)}…)` : ""} has not confirmed yet. Check your history before sending again.`);
+      return true;
+    }
+    return false;
+  }
+
   async function confirmPending() {
     const current = sessionRef.current;
     const card = pendingRef.current;
@@ -741,7 +760,8 @@ export function WalletApp() {
       }
       if (card.kind === "swap") {
         if (card.check.blockReason) return;
-        await executeSwap(current, card, parsed);
+        if (await earlierSendUnsettled(current.accountId)) return;
+        await executeSwap(current, card);
         return;
       }
       if (card.kind === "allow") {
@@ -818,15 +838,7 @@ export function WalletApp() {
         say(`done, sent ${result.amountNear} to ${result.recipient} ✌️`, null, null);
         return;
       }
-      const earlier = loadPendingSend(current.accountId);
-      if (earlier) {
-        const settled = await reconcilePendingSend(current.accountId);
-        if (settled) say(settled, null, null);
-        else if (loadPendingSend(current.accountId)) {
-          setError(`Your earlier send (${earlier.hash.slice(0, 8)}…) has not confirmed yet. Check your history before sending again.`);
-          return;
-        }
-      }
+      if (await earlierSendUnsettled(current.accountId)) return;
       const amountYocto = BigInt(card.amountYocto);
       if (isConnectedSession(current)) {
         setBusy("Approve the send in your wallet…");
@@ -836,8 +848,8 @@ export function WalletApp() {
             accountId: current.accountId,
             recipient: card.recipient,
             amountYocto,
-            policy: parsed,
-            spentTodayYocto: loadSpend(current.accountId),
+            readPolicy: () => toPolicy(loadPolicy()),
+            readSpentTodayYocto: () => loadSpend(current.accountId),
             userConfirmed: true,
             confirmationPhrase: phrase,
             onBeforeBroadcast: () => {
@@ -878,8 +890,8 @@ export function WalletApp() {
           expectedPublicKey: current.fullPublicKey,
           recipient: card.recipient,
           amountYocto,
-          policy: parsed,
-          spentTodayYocto: loadSpend(current.accountId),
+          readPolicy: () => toPolicy(loadPolicy()),
+          readSpentTodayYocto: () => loadSpend(current.accountId),
           userConfirmed: true,
           confirmationPhrase: phrase,
           // Count the spend before broadcasting; give it back only if the send certainly did not happen.
@@ -979,8 +991,8 @@ export function WalletApp() {
           say("got the phrase, now slide it.", null, null);
           return;
         }
-        if (card?.kind === "send" && card.check.allowlisted && !card.check.needsPhrase && !card.check.blockReason && isAffirmative(text)) {
-          void confirmRef.current();
+        if (card && isAffirmative(text)) {
+          say("slide the card to confirm.", null, null);
           return;
         }
         void handleRef.current(text);
@@ -1483,7 +1495,7 @@ export function WalletApp() {
                 <h2 className="text-lg font-semibold">Autonomous agent</h2>
                 <p className="text-sm text-muted">Scheduled payments and price rules run on the shared demo account, with the demo&apos;s limits. They are not available for a personal wallet in this build.</p>
               </section>
-            )}<OnChainLimitsCard refreshKey={limitsRefresh} /></>}
+            )}{POLICY_WALLET_ID ? <OnChainLimitsCard refreshKey={limitsRefresh} /> : null}</>}
             availableNear={available}
             nearPrice={nearPrice}
             hidden={hidden}

@@ -31,8 +31,8 @@ async function main() {
     expectedPublicKey: publicKeyOf(secret),
     recipient,
     amountYocto: parseNear(sendNear),
-    policy,
-    spentTodayYocto: 0n,
+    readPolicy: () => policy,
+    readSpentTodayYocto: () => 0n,
     userConfirmed: true,
     confirmationPhrase: null,
   });

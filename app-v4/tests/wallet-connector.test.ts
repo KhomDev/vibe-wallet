@@ -26,16 +26,16 @@ test("a send the policy blocks never reaches the wallet", async () => {
     accountId: "alice.testnet",
     recipient: "bob.testnet",
     amountYocto: parseNear("0.1"),
-    policy,
-    spentTodayYocto: 0n,
+    readPolicy: () => policy,
+    readSpentTodayYocto: () => 0n,
     userConfirmed: true,
     confirmationPhrase: null,
     ...overrides,
   });
   const isRefusal = (err: unknown) => err instanceof SendError && !err.broadcast && err.outcome === "not-sent";
-  await assert.rejects(attempt({ policy: { ...policy, killed: true } }), isRefusal);
+  await assert.rejects(attempt({ readPolicy: () => ({ ...policy, killed: true }) }), isRefusal);
   await assert.rejects(attempt({ amountYocto: parseNear("3") }), isRefusal, "over the per-send cap");
-  await assert.rejects(attempt({ spentTodayYocto: parseNear("4.95") }), isRefusal, "over the daily cap");
+  await assert.rejects(attempt({ readSpentTodayYocto: () => parseNear("4.95") }), isRefusal, "over the daily cap");
   await assert.rejects(attempt({ recipient: "carol.testnet" }), isRefusal, "unknown recipient that does not exist");
   await assert.rejects(attempt({ amountYocto: parseNear("1") }), isRefusal, "needs the phrase at the threshold");
   await assert.rejects(attempt({ userConfirmed: false }), isRefusal);

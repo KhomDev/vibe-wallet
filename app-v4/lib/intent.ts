@@ -1,5 +1,6 @@
 import { isValidAccountId, resolveAccountInput } from "./account-id";
 import { NETWORK_ID } from "./config";
+import { accountsSaid, isBareNameWord, isOnlyNearAmountSaid, isOnlyRecipientSaid, isOnlySymbolSaid, numbersSaid, canonicalDecimal } from "./said-values";
 
 export type WalletIntent =
   | { type: "get_balance" }
@@ -26,7 +27,7 @@ export type WalletIntent =
   | { type: "onchain_limits" }
   | { type: "unknown"; reason: string };
 
-const AMOUNT = "([0-9]+(?:\\.[0-9]+)?)";
+const AMOUNT = "(?<![a-z0-9.,_-])([0-9]+(?:\\.[0-9]+)?)(?![0-9%]|[.,][0-9]|(?!n\\b|near\\b)[a-z])";
 // An account token must end at whitespace, the end, or ASCII punctuation. Anything else right after
 // it (a zero-width space, a combining mark, a non-ASCII letter) means the id was not what it looks
 // like, so the match fails instead of silently truncating "bo​b.testnet" to "bo".
@@ -40,7 +41,8 @@ export function hasHiddenCharacters(input: string): boolean {
   return HIDDEN.test(input);
 }
 
-const NEGATED_SEND = /\b(?:don't|dont|do not|never|not|no)\b[^.!?]{0,24}\b(?:send|transfer|pay|stop)\b/;
+const NEGATED_STOP = /\b(?:don't|dont|do not|never|not)\s+(?:\w+\s+)?(?:stop|freeze|halt)\b/;
+const NEGATED_SEND = /\b(?:don't|dont|do not|never|not|no)\b[^.!?]{0,24}\b(?:send|transfer|pay|stop|swap|sell|exchange|convert|allow|trust|whitelist)\b/;
 
 // "Who can I send to?", "show my allowlist", "list allow list entries", "my contacts", "allowed recipients".
 const ALLOWLIST_QUERY = new RegExp(
@@ -73,6 +75,8 @@ function asAccount(value: string): string | null {
   return isValidAccountId(accountId) ? accountId : null;
 }
 
+const NAME_THE_RECIPIENT = "who's that? say the account name, like bob or bob.testnet.".replace("testnet", NETWORK_ID === "mainnet" ? "near" : "testnet");
+
 function asSymbol(value: string): "USDT" | "USDC" | "ETH" | null {
   const symbol = value.toUpperCase();
   if (symbol === "USDT" || symbol === "TETHER") return "USDT";
@@ -88,19 +92,21 @@ export function parseIntent(input: string): WalletIntent {
     return { type: "unknown", reason: "that has hidden characters in it. retype the account name." };
   }
 
-  if (/\b(stop|kill switch|freeze|halt)\b/.test(text) && !/\b(do not|don't|dont|never|not)\b/.test(text)) {
+  if (/\bkill switch status\b/.test(text)) return { type: "show_safety" };
+  if (/\b(?:disable|turn off|switch off)(?: the| my)? kill\b/.test(text)) return { type: "resume" };
+  if (/\b(stop|kill switch|freeze|halt)\b/.test(text) && !NEGATED_STOP.test(text)) {
     return { type: "stop" };
   }
   if (NEGATED_SEND.test(text)) {
     return { type: "unknown", reason: "sounds like you don't want to send, so nothing's drafted." };
   }
-  if (/\b(resume|unfreeze|turn sending back on|disable the kill)\b/.test(text)) {
+  if (/\b(resume|unfreeze|turn sending back on)\b/.test(text)) {
     return { type: "resume" };
   }
   if (/\b(help|what can you do|what can i say)\b/.test(text)) return { type: "help" };
   if (ALLOWLIST_QUERY.test(text)) return { type: "show_allowlist" };
   if (/\b(on[- ]?chain (limits?|policy|rules)|triagepay|policy wallet|contract limits?)\b/.test(text)) return { type: "onchain_limits" };
-  if (/\b(safety|limits|kill switch status)\b/.test(text)) return { type: "show_safety" };
+  if (/\b(safety|limits)\b/.test(text)) return { type: "show_safety" };
   if (/\b(explain|what happened|what did i|last transaction|last tx)\b/.test(text)) {
     return { type: "explain_last" };
   }
@@ -139,6 +145,7 @@ export function parseIntent(input: string): WalletIntent {
   const leading = text.match(new RegExp(`\\bevery\\s+(friday|week|weekly|day|daily)\\s*,?\\s+(?:send|transfer|pay)\\s+${AMOUNT}\\s*(?:near|n)?\\s+to\\s+${ACCOUNT}`));
   if (scheduled || leading) {
     const [amount, account, when] = scheduled ? [scheduled[1], scheduled[2], scheduled[3]] : [leading![2], leading![3], leading![1]];
+    if (isBareNameWord(account)) return { type: "unknown", reason: NAME_THE_RECIPIENT };
     const recipient = asAccount(account);
     if (!recipient) return { type: "unknown", reason: "hmm, that recipient isn't a valid NEAR account." };
     const cadence = /friday|week/.test(when) ? "weekly_friday" : "daily";
@@ -168,6 +175,7 @@ const swap = text.match(
 
   const sendTo = text.match(new RegExp(`(?:send|transfer|pay)\\s+${AMOUNT}\\s*(?:near|n)?\\s+to\\s+${ACCOUNT}`));
   if (sendTo) {
+    if (isBareNameWord(sendTo[2])) return { type: "unknown", reason: NAME_THE_RECIPIENT };
     const recipient = asAccount(sendTo[2]);
     if (!recipient) return { type: "unknown", reason: "hmm, that recipient isn't a valid NEAR account." };
     return { type: "send", amountNear: sendTo[1], recipient };
@@ -257,48 +265,40 @@ export function sanitizeIntent(value: unknown): WalletIntent | null {
   }
 }
 
-function accountTokens(message: string): Set<string> {
-  const tokens = new Set<string>();
-  for (const raw of normalizeUtterance(message).split(/[\s,;!?()[\]"']+/)) {
-    const token = raw.replace(/^@+/, "").replace(/[.:]+$/, "");
-    if (!/^[a-z0-9][a-z0-9._-]{1,63}$/.test(token)) continue;
-    tokens.add(token);
-    const resolved = resolveAccountInput(token, NETWORK_ID);
-    if (isValidAccountId(resolved)) tokens.add(resolved);
-  }
-  return tokens;
-}
-
 export function mentionsAccount(message: string, recipient: string): boolean {
-  return accountTokens(message).has(recipient);
-}
-
-const NUMBER_WORDS: Record<string, string> = {
-  zero: "0", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10",
-  half: "0.5", "a half": "0.5", "a tenth": "0.1", "one tenth": "0.1",
-};
-
-function sameDecimal(left: string, right: string): boolean {
-  const norm = (value: string) => {
-    const [whole, fraction = ""] = value.replace(/^0+(?=\d)/, "").split(".");
-    return `${whole || "0"}.${fraction.replace(/0+$/, "")}`;
-  };
-  return norm(left) === norm(right);
+  return accountsSaid(normalizeUtterance(message)).has(recipient);
 }
 
 export function mentionsAmount(message: string, amountNear: string): boolean {
+  return isOnlyNearAmountSaid(normalizeUtterance(message), amountNear);
+}
+
+const LIMIT_WORDS = { perTxNear: /\b(?:per|each|transaction|send)\b/, dailyNear: /\b(?:daily|day)\b/, thresholdNear: /\b(?:threshold|confirm)\b/ } as const;
+
+function modelValuesWereSaid(message: string, intent: WalletIntent): boolean {
   const text = normalizeUtterance(message);
-  const numbers = text.match(/\d+(?:\.\d+)?|\.\d+/g) ?? [];
-  if (numbers.some((value) => sameDecimal(value.startsWith(".") ? `0${value}` : value, amountNear))) return true;
-  for (const [word, value] of Object.entries(NUMBER_WORDS)) {
-    if (new RegExp(`\\b${word}\\b`).test(text) && sameDecimal(value, amountNear)) return true;
+  switch (intent.type) {
+    case "send":
+    case "schedule_send":
+      return isOnlyRecipientSaid(text, intent.recipient) && mentionsAmount(message, intent.amountNear);
+    case "allow":
+      return mentionsAccount(message, intent.recipient);
+    case "quote_swap":
+      return mentionsAmount(message, intent.amountNear) && isOnlySymbolSaid(text, intent.toSymbol);
+    case "price_rule": {
+      const said = numbersSaid(text);
+      return !said.unreadable
+        && said.usd.size === 1 && said.usd.has(canonicalDecimal(String(intent.belowUsd)))
+        && said.near.size === 1 && said.near.has(canonicalDecimal(intent.amountNear))
+        && isOnlySymbolSaid(text, intent.toSymbol);
+    }
+    case "set_limit": {
+      const fields = (Object.keys(LIMIT_WORDS) as (keyof typeof LIMIT_WORDS)[]).filter((field) => intent[field] !== undefined);
+      return fields.length === 1 && LIMIT_WORDS[fields[0]].test(text) && mentionsAmount(message, intent[fields[0]]!);
+    }
+    default:
+      return true;
   }
-  const point = text.match(/\b(zero|one|two|three|four|five|six|seven|eight|nine)?\s*point\s+(zero|one|two|three|four|five|six|seven|eight|nine)\b/);
-  if (point) {
-    const value = `${NUMBER_WORDS[point[1] ?? "zero"] ?? "0"}.${NUMBER_WORDS[point[2]]}`;
-    if (sameDecimal(value, amountNear)) return true;
-  }
-  return false;
 }
 
 const CORROBORATE: Partial<Record<WalletIntent["type"], RegExp>> = {
@@ -313,11 +313,7 @@ const CORROBORATE: Partial<Record<WalletIntent["type"], RegExp>> = {
 export function acceptModelIntent(message: string, intent: WalletIntent): WalletIntent {
   const text = normalizeUtterance(message);
   if (hasHiddenCharacters(message) || NEGATED_SEND.test(text)) return parseIntent(message);
-  if ((intent.type === "send" || intent.type === "schedule_send") && (!mentionsAccount(message, intent.recipient) || !mentionsAmount(message, intent.amountNear))) {
-    return parseIntent(message);
-  }
-  if (intent.type === "allow" && !mentionsAccount(message, intent.recipient)) return parseIntent(message);
-  if (intent.type === "price_rule" && !mentionsAmount(message, intent.amountNear)) return parseIntent(message);
+  if (!modelValuesWereSaid(message, intent)) return parseIntent(message);
   const needed = CORROBORATE[intent.type];
   if (needed && !needed.test(text)) return parseIntent(message);
   return intent;

@@ -98,6 +98,8 @@ export async function executeScopedCall(input: {
   return { hash: sent.hash, feeYocto: sent.feeYocto, success: true, reconciled: sent.reconciled };
 }
 
+// Checks only confirmation, receivers and the key: no kill switch, spending limits or phrase, unlike
+// executeTransfer. The caller must check the phrase first and throw from onBeforeBroadcast if a limit is hit.
 export async function executePrepared(input: {
   accountId: string;
   fullSecret: string;
@@ -139,8 +141,8 @@ export async function executeTransfer(input: {
   expectedPublicKey: string;
   recipient: string;
   amountYocto: bigint;
-  policy: Policy;
-  spentTodayYocto: bigint;
+  readPolicy: () => Policy;
+  readSpentTodayYocto: () => bigint;
   userConfirmed: boolean;
   confirmationPhrase: string | null;
   onBeforeBroadcast?: () => void;
@@ -149,7 +151,7 @@ export async function executeTransfer(input: {
     throw new SendError(message, false, "not-sent");
   };
   if (!input.userConfirmed) refuse("Signer refused: the send was not confirmed.");
-  if (input.policy.killed) refuse("The kill switch is on. Sending is stopped.");
+  if (input.readPolicy().killed) refuse("The kill switch is on. Sending is stopped.");
   const secret = assertExpectedKey(input.fullSecret, input.expectedPublicKey);
   return withAccountLock(input.accountId, async () => {
   await assertFullAccessKey(input.accountId, input.expectedPublicKey);
@@ -159,16 +161,18 @@ export async function executeTransfer(input: {
     estimateTransferFee(input.recipient === input.accountId),
   ]);
   if (!balance) refuse(`Your account is not visible on ${NETWORK_ID}.`);
-  const check = assessSend(input.policy, {
+  // From this read to onBeforeBroadcast nothing awaits, so another send or a kill switch cannot slip in between.
+  const policy = input.readPolicy();
+  const check = assessSend(policy, {
     recipient: input.recipient,
     amountYocto: input.amountYocto,
     feeYocto,
     availableYocto: BigInt(balance!.availableYocto),
-    spentTodayYocto: input.spentTodayYocto,
+    spentTodayYocto: input.readSpentTodayYocto(),
     accountExists: exists,
   }, input.accountId);
   if (check.blockReason) refuse(check.blockReason);
-  if (check.needsPhrase && !phraseMatches(input.policy, input.confirmationPhrase)) {
+  if (check.needsPhrase && !phraseMatches(policy, input.confirmationPhrase)) {
     refuse("Signer refused: this send needs the confirm phrase as well as the slide.");
   }
   const account = new Account(input.accountId, getProvider(), secret);

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { KeyPair } from "near-api-js";
 import { installRpcStub } from "./helpers/rpc-stub";
-import { MemoryStore, setStateStore } from "../lib/server/state";
+import { MemoryStore, setStateStore, transact, withVisitor, type VisitorRecord } from "../lib/server/state";
 import { resetRateLimits } from "../lib/server/rate-limit";
 import { resetDemoNetworkCheck } from "../lib/server/env";
 import { parseNear } from "../lib/units";
@@ -231,4 +231,37 @@ test("VW-DEMO-05: the demo signer refuses a node that is not testnet", async () 
 test("cron needs its bearer secret", async () => {
   assert.equal((await cron.GET(req("/api/cron/agent", { method: "GET" }))).status, 401);
   assert.equal((await cron.GET(req("/api/cron/agent", { method: "GET", auth: "wrong-secret" }))).status, 401);
+});
+
+async function sendWhileSettingsChange(cookie: string, recipient: string, change: (record: VisitorRecord) => VisitorRecord) {
+  const preview = await body(await send.POST(req("/api/demo/send", { cookie, body: { recipient, amountNear: "0.1", preview: true } })));
+  assert.equal(typeof preview.confirmToken, "string");
+  const stubbedFetch = globalThis.fetch;
+  let changed = false;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (!changed) {
+      changed = true;
+      await transact((current) => {
+        const [visitorKey] = Object.keys(current.visitors);
+        return { state: withVisitor(current, visitorKey, change), result: undefined };
+      });
+    }
+    return stubbedFetch(input as RequestInfo, init);
+  }) as typeof fetch;
+  try {
+    const response = await send.POST(req("/api/demo/send", { cookie, body: { recipient, amountNear: "0.1", phrase: "confirm send", confirmToken: preview.confirmToken } }));
+    assert.equal(changed, true);
+    return response.status;
+  } finally {
+    globalThis.fetch = stubbedFetch;
+  }
+}
+
+test("a stop or an allowlist removal that lands while a demo send is being checked still blocks it", async () => {
+  const cookie = await openDemo();
+  await policy.POST(req("/api/demo/policy", { cookie, body: { allow: "carol.testnet", phrase: "confirm send" } }));
+  assert.equal(await sendWhileSettingsChange(cookie, "carol.testnet", (record) => ({ ...record, stopped: true })), 403);
+  await policy.POST(req("/api/demo/policy", { cookie, body: { killed: false, phrase: "confirm send" } }));
+  assert.equal(await sendWhileSettingsChange(cookie, "carol.testnet", (record) => ({ ...record, allowlist: [] })), 403);
+  assert.equal(stub.sent.length, 0);
 });

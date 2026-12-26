@@ -66,7 +66,7 @@ The app does not depend on the browser's Web Speech API, which fails with a `net
 - **Connected wallet:** `lib/near/wallet-connector.ts` sets up NEAR Wallet Selector 10.1.4 with HOT, MyNearWallet and Intear (loaded on demand, FastNEAR RPC). Sign-in passes no `contractId`, so no function-call key is requested; the app learns the account id only. `lib/near/wallet-send.ts` re-runs `assessSend` with live data and only then calls the wallet's `signAndSendTransaction`. The daily counter is reserved first, and a pending record is written before a browser wallet redirects away; on return, `takeWalletRedirect` reads `transactionHashes` or `errorCode` and the spend is kept or given back.
 - **Browser account:** `lib/near/signer.ts` signs in the browser with the decrypted full-access key. It verifies the key is a full-access key for the account, runs `assessSend` with live data, holds a per-account lock (Web Locks across tabs), and broadcasts through `lib/near/broadcast.ts`, which computes the transaction hash before sending and looks it up if the send call fails. The daily counter is reserved right before broadcast and returned only if the send certainly did not happen.
 - **Demo account:** `lib/server/transfer.ts` signs on the server, only on testnet (`NETWORK_ID` and the node's `chain_id`), one signature at a time per instance.
-- API routes under `app/api` and `lib/server` never import the browser signer (a test checks this). Quotes are forced to `dry: true`.
+- API routes under `app/api` and `lib/server` never import the browser signer (a test checks this). `/api/quote` and price rules always ask for a dry quote; only `/api/intents/quote` (mainnet) asks for an executable one.
 
 ## Executed NEAR Intents swaps (mainnet builds)
 
@@ -78,7 +78,7 @@ The app does not depend on the browser's Web Speech API, which fails with a `net
 
 ## Limits enforced on chain (TriagePay)
 
-`lib/near/policy-wallet.ts` reads a [TriagePay](https://github.com/KhomDev/TriagePay) policy-wallet contract with `get_config`, `get_agent` and `get_review_policy` (view calls only). `components/OnChainLimitsCard.tsx` shows the result in the Wallet tab, and the `onchain_limits` intent ("show on-chain limits") opens it. Defaults: `tp-wallet.hlpok1lad.tg` / `tp-agent2.hlpok1lad.tg` on mainnet, `tpd-e947e7-wallet.testnet` / `tpd-e947e7-agent.testnet` on testnet. Vibe Wallet's own limits are app-enforced; TriagePay's are contract-enforced on every `pay`.
+`lib/near/policy-wallet.ts` reads a [TriagePay](https://github.com/KhomDev/TriagePay) policy-wallet contract with `get_config`, `get_agent` and `get_review_policy` (view calls only). `components/OnChainLimitsCard.tsx` shows the result in the Wallet tab, and the `onchain_limits` intent ("show on-chain limits") opens it. Defaults: none on mainnet (the card is hidden), `tpd-e947e7-wallet.testnet` / `tpd-e947e7-agent.testnet` on testnet. Vibe Wallet's own limits are app-enforced; TriagePay's are contract-enforced on every `pay`.
 
 ## Demo state and limits
 

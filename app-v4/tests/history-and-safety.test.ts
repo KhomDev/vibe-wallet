@@ -52,3 +52,11 @@ test("server routes do not import the signer or print secret keys", () => {
     assert.doesNotMatch(source, /console\.log\([^)]*(secretKey|private_key|DEMO_NEAR_PRIVATE_KEY)/i, file);
   }
 });
+
+test("shared screens do not say where the key is, because it depends on the account", () => {
+  const sent = explainTransaction({ hash: "abc", signer: "alice.testnet", receiver: "bob.testnet", actions: ["TRANSFER"], methods: [], depositYocto: "1", feeYocto: null, success: true, timestampMs: null, source: "local" }, "alice.testnet");
+  assert.doesNotMatch(sent, /signed in th/);
+  for (const file of ["ActionCards.tsx", "LandingPage.tsx"]) {
+    assert.doesNotMatch(readFileSync(new URL(`../components/${file}`, import.meta.url), "utf8"), /key stays in|leaves your phone/, file);
+  }
+});

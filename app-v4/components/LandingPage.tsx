@@ -14,7 +14,7 @@ const features = [
   },
   {
     title: "Slide to confirm",
-    body: "Nothing leaves your phone until you slide to confirm. The private key stays in the browser. The slider only appears when a payment needs your OK.",
+    body: "Nothing is signed until you slide to confirm. The assistant never receives a private key. The slider only appears when a payment needs your OK.",
     img: "/marketing/confirm.png",
     alt: "Slide to confirm a NEAR transfer",
   },

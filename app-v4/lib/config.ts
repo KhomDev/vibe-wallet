@@ -63,9 +63,9 @@ export const DEFAULT_STORED_POLICY = {
 };
 
 export const POLICY_WALLET_ID = process.env.NEXT_PUBLIC_POLICY_WALLET_ID
-  || (IS_MAINNET ? "tp-wallet.hlpok1lad.tg" : "tpd-e947e7-wallet.testnet");
+  || (IS_MAINNET ? "" : "tpd-e947e7-wallet.testnet");
 export const POLICY_AGENT_ID = process.env.NEXT_PUBLIC_POLICY_AGENT_ID
-  || (IS_MAINNET ? "tp-agent2.hlpok1lad.tg" : "tpd-e947e7-agent.testnet");
+  || (IS_MAINNET ? "" : "tpd-e947e7-agent.testnet");
 
 export const SWAP_MAX_NEAR = process.env.NEXT_PUBLIC_SWAP_MAX_NEAR || "1";
 

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { NETWORK_ID } from "../lib/config";
 import { assessSend, defaultStoredPolicy, phraseMatches, toPolicy } from "../lib/policy";
 import { formatNear, parseNear } from "../lib/units";
 
@@ -63,4 +65,11 @@ test("a typo of an allowlisted account is flagged with a did-you-mean suggestion
   assert.equal(check.allowlisted, false);
   assert.equal(check.similarTo, "bop.testnet");
   assert.equal(check.needsPhrase, true);
+});
+
+test("a missing recipient is reported for the network the build runs on, not always testnet", () => {
+  const source = readFileSync(new URL("../lib/policy.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /does not exist on testnet/);
+  const check = assessSend(toPolicy(defaultStoredPolicy()), { recipient: "ghost.testnet", amountYocto: 1n, feeYocto: 0n, availableYocto: 10n ** 25n, spentTodayYocto: 0n, accountExists: false });
+  assert.match(check.blockReason ?? "", new RegExp(`does not exist on ${NETWORK_ID}`));
 });

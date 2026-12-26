@@ -257,9 +257,13 @@ export function prune(state: AgentState, now = new Date()): AgentState {
   const nowMs = now.getTime();
   const tokenEntries = Object.entries(state.usedTokens).filter(([, exp]) => exp > nowMs).slice(-LIMITS.usedTokens);
   const cutoff = utcDay(new Date(nowMs - LIMITS.visitorRetentionDays * 86_400_000));
+  // `seen` is the day of the last settings change, not of the last visit. Forgetting a stop switch would
+  // restart that visitor's payments, so age alone never drops a stopped visitor or one with rules.
+  const ruleOwners = new Set(state.rules.map((rule) => rule.owner));
+  const priority = ([key, visitor]: [string, VisitorRecord]) => (ruleOwners.has(key) ? 2 : visitor.stopped ? 1 : 0);
   const visitorEntries = Object.entries(state.visitors)
-    .filter(([, visitor]) => visitor.seen >= cutoff)
-    .sort((left, right) => (left[1].seen < right[1].seen ? 1 : -1))
+    .filter((entry) => priority(entry) > 0 || entry[1].seen >= cutoff)
+    .sort((left, right) => priority(right) - priority(left) || (left[1].seen < right[1].seen ? 1 : -1))
     .slice(0, LIMITS.visitors);
   return {
     ...state,

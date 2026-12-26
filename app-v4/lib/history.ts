@@ -75,12 +75,12 @@ export function explainTransaction(tx: HistoryItem, viewer: string): string {
   const when = tx.timestampMs ? new Date(tx.timestampMs).toLocaleString() : "an unknown time";
   const fee = tx.feeYocto ? ` The network fee was about ${formatNear(BigInt(tx.feeYocto), 8)} NEAR.` : "";
   const status = tx.success === null ? "The explorer did not mark success or failure." : tx.success ? "It succeeded." : "It failed.";
-  const source = tx.source === "local" ? " This record is from the receipt signed in this browser; the explorer may take a moment to index it." : "";
+  const source = tx.source === "local" ? " This record is the receipt this browser kept; the explorer may take a moment to index it." : "";
   const deposit = tx.depositYocto && tx.depositYocto !== "0" ? `${formatNear(BigInt(tx.depositYocto))} NEAR` : null;
   const actions = tx.actions.map(actionLabel);
 
   if (tx.signer === viewer && tx.actions.includes("TRANSFER")) {
-    return `On ${when}, you sent ${deposit ?? "NEAR"} to ${tx.receiver}. It was a native transfer, signed in the browser after confirmation.${fee} ${status}${source}`;
+    return `On ${when}, you sent ${deposit ?? "NEAR"} to ${tx.receiver}. It was a native transfer.${fee} ${status}${source}`;
   }
   if (tx.receiver === viewer && tx.signer !== viewer && tx.actions.includes("TRANSFER")) {
     return `On ${when}, ${tx.signer} sent ${deposit ?? "NEAR"} to you.${fee} ${status}${source}`;

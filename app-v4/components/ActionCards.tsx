@@ -133,7 +133,7 @@ export function ActionCards({
             </>
           ) : null}
           {pending.kind !== "send" && pending.kind !== "schedule" && pending.kind !== "price" && pending.kind !== "scoped_key" ? <p>Enter the confirm phrase, then click Confirm. This does not move NEAR by itself.</p> : null}
-          <p className="text-sm">Your private key stays in this browser. The assistant never receives it.</p>
+          <p className="text-sm">The assistant never receives a private key.</p>
           {needsPhrase ? (
             <label className="grid gap-1 text-sm">
               {showPhrase ? <>Type: {confirmPhrase}</> : "Type your confirm phrase (set in the Safety tab)"}

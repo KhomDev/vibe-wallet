@@ -86,24 +86,6 @@ async function main() {
     check("NEAR Intents 1Click quote with dry: true", false, err instanceof Error ? err.message.slice(0, 160) : String(err));
   }
 
-  // 6. TriagePay policy wallet: limits the chain enforces.
-  let onchain: unknown = null;
-  try {
-    const { readPolicyWallet, formatTokenAmount } = await import("../lib/near/policy-wallet");
-    const policyWallet = await readPolicyWallet();
-    onchain = policyWallet;
-    const agent = policyWallet.agent;
-    check(
-      "TriagePay policy wallet limits read from chain",
-      Boolean(agent) && !policyWallet.paused,
-      agent
-        ? `${policyWallet.walletId}: agent ${policyWallet.agentId} ${agent.active ? "active" : "revoked"}, per payment ${formatTokenAmount(agent.perCallMax, policyWallet.decimals)} wNEAR, per day ${formatTokenAmount(agent.dailyMax, policyWallet.decimals)} wNEAR, payees [${agent.payees.join(", ")}]`
-        : "no agent",
-    );
-  } catch (err) {
-    check("TriagePay policy wallet limits read from chain", false, err instanceof Error ? err.message.slice(0, 160) : String(err));
-  }
-
   // 7. The confirm-card swap, up to the signature: an executable quote, verified, and the exact
   //    transactions the user's wallet would be asked to sign. Nothing is signed or sent, and no
   //    NEAR moves; 1Click only records a quote and a deposit address that expires unused.
@@ -136,7 +118,7 @@ async function main() {
   }
 
   const failed = checks.filter((item) => !item.ok).length;
-  const report = { network: "mainnet", rpc: RPC_URL, account, recipient, at: new Date().toISOString(), signed: 0, broadcast: 0, failed, checks, onchain, swapPlan };
+  const report = { network: "mainnet", rpc: RPC_URL, account, recipient, at: new Date().toISOString(), signed: 0, broadcast: 0, failed, checks, swapPlan };
   if (outPath) writeFileSync(outPath, JSON.stringify(report, null, 2) + "\n");
   console.log(`\n${checks.length - failed}/${checks.length} passed. Nothing was signed or broadcast.`);
   process.exit(failed ? 1 : 0);

@@ -1,5 +1,7 @@
 # Testing
 
+Paths such as `tests/`, `scripts/`, `lib/` and `e2e/` are relative to `app-v4/`.
+
 All times below are in Europe/Budapest (CET, UTC+1). Date: 13 November 2026.
 
 ## 14 November 2026 (later): wallet connector, executed swaps, on-chain limits
@@ -75,7 +77,7 @@ npm test
 npm run test:e2e   # Playwright against the shared testnet demo (default https://vibe-wallet-testnet.vercel.app)
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck, and unit tests on every push and pull request. It does not need secrets and does not hit production.
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests and a production build on every push and pull request. It does not need secrets and does not hit production.
 
 ## Unit tests
 
@@ -178,8 +180,8 @@ The shared demo used to count its 2 NEAR daily limit and its send rate for every
 
 - **Who is a visitor:** opening the demo sets `vw_vid`, an HMAC-signed, httpOnly, Secure, SameSite=Lax cookie. Sends count against that id. With no cookie, or a forged one, they count against a hash of the IP.
 - **Per visitor:** 2 NEAR per UTC day (the wallet policy), 8 sends per hour, and 20 per day.
-- **Per network:** 30 sends per hour and 100 per day, to slow down cookie rotation.
-- **Global:** at most 20 NEAR per UTC day across the whole demo account (`DEMO_GLOBAL_DAILY_NEAR`). The scheduled agent has its own budget, which also counts toward the global total.
+- **Per network:** 30 sends per hour and 100 per day, to slow down cookie rotation. (Since 14 Nov: 15 and 40, plus 3 NEAR per day.)
+- **Global:** at most 20 NEAR per UTC day across the whole demo account (`DEMO_GLOBAL_DAILY_NEAR`). The scheduled agent had its own budget, which also counted toward the global total. (Since 14 Nov its payments count against the rule owner.)
 - **One-time reset:** `COUNTER_RESET` in `lib/server/state.ts` cleared the counter that test runs had filled on 13 Nov.
 
 `tests/demo-limits.test.ts` covers cookie signing and forgery, the IP fallback, two visitors on one IP, one visitor's limit not blocking another, the global cap, per-visitor and per-network rates, day rollover, the agent budget, and the reset.

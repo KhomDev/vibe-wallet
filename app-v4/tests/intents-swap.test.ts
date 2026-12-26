@@ -49,6 +49,7 @@ test("a live quote is accepted only if it matches what the user asked for", () =
   assert.ok(verifyLiveQuote(quote({ recipient: "mallory.near" }), expected, NOW).some((p) => /different account/.test(p)));
   assert.ok(verifyLiveQuote(quote({ refundTo: "mallory.near" }), expected, NOW).some((p) => /refund/.test(p)));
   assert.ok(verifyLiveQuote(quote({ destinationAsset: QUOTE_ASSETS.USDT.assetId }), expected, NOW).length > 0, "different token");
+  assert.ok(verifyLiveQuote(quote({ originAsset: QUOTE_ASSETS.USDT.assetId }), expected, NOW).length > 0, "different origin");
   assert.ok(verifyLiveQuote(quote({ depositAddress: "" }), expected, NOW).length > 0, "no deposit address");
   assert.ok(verifyLiveQuote(quote({ depositAddress: ACCOUNT }), expected, NOW).length > 0, "deposit to self");
   assert.ok(verifyLiveQuote(quote({ deadline: new Date(NOW + 30_000).toISOString() }), expected, NOW).length > 0, "expiring");

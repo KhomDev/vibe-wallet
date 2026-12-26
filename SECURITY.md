@@ -7,17 +7,20 @@ on X, or open a GitHub issue titled "Security contact request" with no details, 
 private channel. Do not put details of anything that could move funds or expose a key in a public issue.
 Include the affected route or file, the steps, and what you observed.
 
-The deployed demo runs on NEAR **testnet**. Please do not run load or drain tests against
-`vibe-wallet-flame.vercel.app`; the demo account is shared with judges and other visitors. A local build
+This project is finished and no longer maintained. Do not use it with real money. The shared demo runs on NEAR
+**testnet** at `vibe-wallet-testnet.vercel.app`. Please do not run load or drain tests against it; the demo
+account is shared with other visitors. A local build
 (`app-v4/README.md`) reproduces every server route.
 
 ## What protects what
+
+Paths are relative to `app-v4/`.
 
 | Asset | Protection | Where |
 | --- | --- | --- |
 | Your key, connected wallet (HOT, MyNearWallet, Intear) | Never in the app: the wallet keeps it. Sign-in shares the account id and requests no function-call key. Every payment opens the wallet's own approval, after the app's policy allowed it. | `lib/near/wallet-connector.ts`, `lib/near/wallet-send.ts` |
 | Your full-access key (browser account) | Generated in the browser (never pasted), encrypted: PBKDF2-SHA256 600,000 iterations → AES-GCM-256, fresh salt and IV, AAD bound to account, key and slot; 12+ character passphrase. Never in a request body. | `lib/vault.ts`, `lib/session.ts` |
-| What gets signed | The model returns a typed intent only. It is accepted only if the recipient and amount appear in the user's own words. The policy runs on the confirm card and again inside the signer. | `lib/intent.ts`, `lib/policy.ts`, `lib/near/signer.ts` |
+| What gets signed | The model returns a typed intent only. It is accepted only if every recipient, amount, token, price and limit in it appears in the user's own words. The policy runs on the confirm card and again inside the signer. | `lib/intent.ts`, `lib/policy.ts`, `lib/near/signer.ts` |
 | Your confirmation | Slide (or four arrow-key steps), the confirm phrase when the policy asks for it, or a whole-utterance spoken "yes" for small allowlisted sends in hands-free mode. Allowlist additions and loosening any limit need the phrase. | `components/SlideConfirm.tsx`, `components/WalletApp.tsx`, `lib/handsfree.ts` |
 | Double sends | One signing operation per account across tabs; transaction hash computed before broadcast and looked up after a failed send call. A browser-wallet redirect is recorded before it leaves, and its returned hash or cancellation is reconciled. | `lib/near/signer.ts`, `lib/near/broadcast.ts`, `components/WalletApp.tsx` |
 | Executed Intents swaps (mainnet) | The 1Click quote must deliver to and refund the user's own account, match the requested amount and asset, and not be near expiry. Only the listed `wrap.near` (and destination-token registration) actions are signed. Per-send and daily limits apply, the phrase is always required, 1 NEAR ceiling. | `lib/intents-swap-client.ts`, `lib/policy.ts` (`assessSwap`), `app/api/intents/*` |

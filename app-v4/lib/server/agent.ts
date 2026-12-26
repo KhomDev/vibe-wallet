@@ -108,7 +108,7 @@ export async function runAgentTick(reason: string, owner?: string): Promise<Tick
               amountYocto: amount,
               feeYocto: fee,
               visitorDailyYocto: policy.dailyYocto,
-            }, now);
+            });
             return {
               state: setRule(reserved.state, rule.id, { lastRunAt: now.toISOString(), leaseUntil: new Date(now.getTime() + LEASE_MS).toISOString(), lastResult: "sending…" }),
               result: { kind: "claimed", rule, reservation: reserved.reservation },
@@ -163,7 +163,7 @@ export async function runAgentTick(reason: string, owner?: string): Promise<Tick
         const certainNoMove = !(err instanceof SendError) || !err.broadcast || err.outcome === "failed";
         const message = publicError(err);
         await transact((current) => {
-          const released = certainNoMove ? releaseDemoSpend(current, reservation, now) : current;
+          const released = certainNoMove ? releaseDemoSpend(current, reservation) : current;
           return {
             state: pushLog(setRule(released, rule.id, { lastResult: message.slice(0, 180), leaseUntil: undefined }), {
               action: certainNoMove ? "blocked" : "info",

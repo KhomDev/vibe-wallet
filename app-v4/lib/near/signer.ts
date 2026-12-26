@@ -98,6 +98,8 @@ export async function executeScopedCall(input: {
   return { hash: sent.hash, feeYocto: sent.feeYocto, success: true, reconciled: sent.reconciled };
 }
 
+// Checks only confirmation, receivers and the key: no kill switch, spending limits or phrase, unlike
+// executeTransfer. The caller must check the phrase first and throw from onBeforeBroadcast if a limit is hit.
 export async function executePrepared(input: {
   accountId: string;
   fullSecret: string;

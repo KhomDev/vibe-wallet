@@ -1,6 +1,6 @@
 # Security review and remediation, 14 November 2026
 
-An internal red-team review of Vibe Wallet at commit `bc01dbb` (13 Nov 2026) reported **0 Critical, 0 High,
+An internal red-team review of Vibe Wallet at commit `29234fd` (13 Nov 2026) reported **0 Critical, 0 High,
 8 Medium, 18 Low and 13 Info** findings. This file records what was changed for each one, and how it was
 tested. Every fix below is in this repository. Tests are in `app-v4/tests/`, and evidence files are in
 `docs/evidence/`.
